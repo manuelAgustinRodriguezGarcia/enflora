@@ -14,20 +14,18 @@ import {
   primerDestino,
   seccionesVisibles,
 } from "../lib/admin/secciones.js";
+import { seccionSecundariaActiva } from "../lib/navegacion-secundaria.js";
 import { siguientePermitido } from "../lib/pagos/rutas.js";
 
 const RAIZ = path.resolve(import.meta.dirname, "..");
 
-test("cada módulo administrativo tiene una sección y auditoría es independiente", () => {
+test("cada módulo administrativo tiene una sección y auditoría no está en el panel", () => {
   for (const modulo of MODULOS_ADMIN) {
     assert.ok(SECCIONES_ADMIN.some((seccion) => seccion.modulo === modulo), modulo);
   }
-  assert.equal(MODULOS_ADMIN.includes("auditoria"), true);
-  const auditoria = SECCIONES_ADMIN.find((seccion) => seccion.id === "auditoria");
-  assert.equal(auditoria.modulo, "auditoria");
-  assert.equal(auditoria.href, "/admin/auditoria");
-  assert.equal(seccionesVisibles(["dashboard"]).some((seccion) => seccion.id === "auditoria"), false);
-  assert.deepEqual(seccionesVisibles(["auditoria"]).map((seccion) => seccion.id), ["auditoria"]);
+  assert.equal(MODULOS_ADMIN.includes("auditoria"), false);
+  assert.equal(SECCIONES_ADMIN.some((seccion) => seccion.id === "auditoria"), false);
+  assert.equal(destinoAdminPermitido("/admin/auditoria"), "");
 });
 
 test("un permiso exclusivo de Expo no abre otros módulos", () => {
@@ -40,7 +38,7 @@ test("un permiso exclusivo de Expo no abre otros módulos", () => {
   }
 });
 
-test("dashboard no abre auditoría ni el resto de los módulos", () => {
+test("dashboard no abre el resto de los módulos", () => {
   assert.deepEqual(seccionesVisibles(["dashboard"]).map((seccion) => seccion.id), ["dashboard"]);
 });
 
@@ -91,8 +89,8 @@ test("la redirección legada es fija y las pantallas nuevas no leen datos privad
     "lib/admin/acceso-panel.js",
     "app/admin/layout.js",
     "app/admin/page.js",
-    "app/admin/vista-informativa.js",
     "app/admin/usuarios/page.js",
+    "app/admin/usuarios/acceso.js",
     "app/admin/planes/page.js",
     "app/admin/flora/page.js",
     "app/admin/almacenamiento/page.js",
@@ -107,24 +105,33 @@ test("la redirección legada es fija y las pantallas nuevas no leen datos privad
     "app/admin/partners/campanas/page.js",
     "app/admin/partners/campanas/nueva/page.js",
     "app/admin/partners/campanas/[id]/page.js",
-    "app/admin/auditoria/page.js",
-    "app/admin/auditoria/[id]/page.js",
     "app/admin/feedback/page.js",
     "app/admin/feedback/[id]/page.js",
     "componentes/admin/cascaron-admin.js",
     "componentes/admin/navegacion-admin.js",
-    "componentes/admin/estado-seccion.js",
   ];
   for (const archivo of informativas) {
     const fuente = fs.readFileSync(path.join(RAIZ, archivo), "utf8");
     assert.doesNotMatch(fuente, prohibido, archivo);
   }
 
-  const vista = fs.readFileSync(path.join(RAIZ, "app/admin/vista-informativa.js"), "utf8");
-  assert.match(vista, /obtenerAdmin\(seccion\.modulo\)/);
-  assert.match(vista, /notFound\(\)/);
+  const accesoUsuarios = fs.readFileSync(path.join(RAIZ, "app/admin/usuarios/acceso.js"), "utf8");
+  assert.match(accesoUsuarios, /obtenerAdmin\("usuarios"\)/);
+  assert.match(accesoUsuarios, /notFound\(\)/);
 
   const expo = fs.readFileSync(path.join(RAIZ, "app/admin/expo/page.js"), "utf8");
   assert.match(expo, /obtenerAdminExpo\(\)/);
   assert.match(expo, /RUTA_ADMIN_EXPO/);
+});
+
+test("la navegación secundaria marca la sección y no el módulo padre en un detalle", () => {
+  const partners = ["/admin/partners", "/admin/partners/comercios", "/admin/partners/solicitudes", "/admin/partners/campanas"];
+  const planes = ["/admin/planes?periodo=30", "/admin/planes/operaciones?periodo=30", "/admin/planes/suscripciones", "/admin/planes/licencias"];
+  assert.equal(seccionSecundariaActiva("/admin/partners", partners[0], partners), true);
+  assert.equal(seccionSecundariaActiva("/admin/partners/comercios/nuevo", partners[0], partners), false);
+  assert.equal(seccionSecundariaActiva("/admin/partners/comercios/nuevo", partners[1], partners), true);
+  assert.equal(seccionSecundariaActiva("/admin/partners/campanas/abc", partners[3], partners), true);
+  assert.equal(seccionSecundariaActiva("/admin/planes/operaciones/mp/abc", planes[0], planes), false);
+  assert.equal(seccionSecundariaActiva("/admin/planes/operaciones/mp/abc", planes[1], planes), true);
+  assert.equal(seccionSecundariaActiva("/admin/planes", planes[0], planes), true);
 });

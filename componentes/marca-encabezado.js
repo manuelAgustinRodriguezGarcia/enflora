@@ -1,8 +1,8 @@
 import Link from "next/link";
 
-export function MarcaEncabezado({ alt, href = "/" }) {
+export function MarcaEncabezado({ alt, href = "/", className = "encabezado__marca" }) {
   return (
-    <Link className="encabezado__marca" href={href} aria-label={alt}>
+    <Link className={className} href={href} aria-label={alt}>
       <img
         className="encabezado__logo encabezado__logo--oscuro"
         src="/logos/enflora-logo-apaisado.svg"

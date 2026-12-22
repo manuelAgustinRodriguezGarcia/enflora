@@ -9,7 +9,6 @@ import {
   LayoutDashboard,
   Megaphone,
   MessageSquare,
-  ScrollText,
   Ticket,
   Users,
   Wallet,
@@ -25,7 +24,6 @@ const ICONOS = {
   feedback: MessageSquare,
   partners: Megaphone,
   expo: Ticket,
-  auditoria: ScrollText,
 };
 
 function activa(ruta, seccion) {

@@ -1,6 +1,6 @@
 "use client";
 
-import { claveParametroRegistro } from "@/lib/registros";
+import { claveParametroRegistro, normalizarEntradaDecimal } from "@/lib/registros";
 
 export function SeccionParametrosRegistro({
   titulo = "Parámetros",
@@ -31,7 +31,7 @@ export function SeccionParametrosRegistro({
           inputMode="decimal"
           className="registro-crear__param-input"
           value={valores[clave] ?? ""}
-          onChange={(evento) => onChange(clave, evento.target.value)}
+          onChange={(evento) => onChange(clave, normalizarEntradaDecimal(evento.target.value))}
           disabled={pendiente || deshabilitado}
           placeholder="—"
           autoComplete="off"

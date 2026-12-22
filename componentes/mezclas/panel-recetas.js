@@ -1,15 +1,14 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Dialog } from "@base-ui/react/dialog";
 import { PackageOpen } from "lucide-react";
 import { eliminarRecetaMezcla } from "@/app/registros/mezclas-acciones";
 import { EnlaceBoton } from "@/componentes/boton";
 import { FabNuevoChatFlora } from "@/componentes/flora/fab-nuevo-chat-flora";
-import { FormularioReceta } from "@/componentes/mezclas/formulario-receta";
 import { MenuAccionesProducto } from "@/componentes/mezclas/menu-acciones-producto";
 import { ModalConfirmacion } from "@/componentes/modal-confirmacion";
+import { ModalReceta } from "@/componentes/mezclas/modal-receta";
 import { textoResumenReceta } from "@/lib/mezclas/presentacion";
 
 export function PanelRecetas({
@@ -21,38 +20,8 @@ export function PanelRecetas({
   const router = useRouter();
   const [error, setError] = useState("");
   const [editor, setEditor] = useState(null);
-  const [confirmarDescarte, setConfirmarDescarte] = useState(false);
   const [porEliminar, setPorEliminar] = useState(null);
   const [eliminando, setEliminando] = useState(false);
-  const estadoRef = useRef({ sucio: false, guardando: false });
-
-  function recordarEstado(estado) {
-    estadoRef.current = estado;
-  }
-
-  function cerrarEditor() {
-    estadoRef.current = { sucio: false, guardando: false };
-    setConfirmarDescarte(false);
-    setEditor(null);
-  }
-
-  function pedirCierre(detalles) {
-    if (estadoRef.current.guardando || confirmarDescarte) {
-      detalles?.cancel?.();
-      return;
-    }
-    if (estadoRef.current.sucio) {
-      detalles?.cancel?.();
-      setConfirmarDescarte(true);
-      return;
-    }
-    cerrarEditor();
-  }
-
-  function alCambiarApertura(siguiente, detalles) {
-    if (siguiente) return;
-    pedirCierre(detalles);
-  }
 
   async function confirmarEliminar() {
     if (!porEliminar || eliminando) return;
@@ -64,7 +33,7 @@ export function PanelRecetas({
       setError(resultado.error);
       return;
     }
-    if (editor?.receta?.id === porEliminar.id) cerrarEditor();
+    if (editor?.receta?.id === porEliminar.id) setEditor(null);
     setPorEliminar(null);
     router.refresh();
   }
@@ -96,34 +65,19 @@ export function PanelRecetas({
       <FabNuevoChatFlora
         ariaLabel="Nueva mezcla"
         onClick={() => {
-          estadoRef.current = { sucio: false, guardando: false };
           setError("");
           setEditor({ receta: null });
         }}
       />
-      <Dialog.Root open={Boolean(editor)} onOpenChange={alCambiarApertura}>
-        <Dialog.Portal>
-          <Dialog.Backdrop className="modal__fondo" />
-          <Dialog.Viewport className="modal__vista">
-            <Dialog.Popup className="modal__panel mezclas__modal">
-              {editor ? (
-                <FormularioReceta
-                  key={editor.receta?.id || "nueva"}
-                  receta={editor.receta}
-                  productos={productos}
-                  titulo={editor.receta ? "Editar mezcla" : "Crear mezcla"}
-                  onEstado={recordarEstado}
-                  onCancelar={() => pedirCierre()}
-                  onGuardado={() => {
-                    cerrarEditor();
-                    router.refresh();
-                  }}
-                />
-              ) : null}
-            </Dialog.Popup>
-          </Dialog.Viewport>
-        </Dialog.Portal>
-      </Dialog.Root>
+      <ModalReceta
+        abierto={Boolean(editor)}
+        receta={editor?.receta || null}
+        productos={productos}
+        onCerrar={() => setEditor(null)}
+        onGuardado={() => {
+          router.refresh();
+        }}
+      />
       <ul className="mezclas__lista">
         {recetas.map((receta) => {
           const resumen = textoResumenReceta(receta, productos);
@@ -141,7 +95,6 @@ export function PanelRecetas({
             <MenuAccionesProducto
               etiqueta="Acciones de la mezcla"
               onEditar={() => {
-                estadoRef.current = { sucio: false, guardando: false };
                 setError("");
                 setEditor({ receta });
               }}
@@ -154,17 +107,6 @@ export function PanelRecetas({
           );
         })}
       </ul>
-      <ModalConfirmacion
-        abierto={confirmarDescarte}
-        encima
-        onCerrar={() => setConfirmarDescarte(false)}
-        titulo="¿Descartar los cambios?"
-        descripcion="Si salís ahora, se pierde lo que modificaste en esta mezcla."
-        textoConfirmar="Descartar"
-        textoCancelar="Seguir editando"
-        varianteConfirmar="destructivo"
-        onConfirmar={cerrarEditor}
-      />
       <ModalConfirmacion
         abierto={Boolean(porEliminar)}
         onCerrar={() => {

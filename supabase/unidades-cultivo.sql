@@ -154,7 +154,7 @@ on public.plantas (unidad_cultivo_id);
 
 create unique index if not exists plantas_unidad_numero_idx
 on public.plantas (unidad_cultivo_id, numero)
-where numero is not null;
+where numero is not null and estado is distinct from 'finalizada';
 
 drop policy if exists usuario_gestiona_plantas_de_sus_espacios on public.plantas;
 

@@ -26,7 +26,6 @@ export default async function PaginaDetalleSuscripcion({ params, searchParams })
     <MarcoPlanes
       titulo="Detalle de suscripción"
       intro="Solo lectura. No hay botones para cancelar, reactivar, renovar ni cambiar el precio."
-      actual="suscripciones"
       enlaces={enlacesPlanes(consulta)}
       aviso={AvisoEstado(detalle)}
     >

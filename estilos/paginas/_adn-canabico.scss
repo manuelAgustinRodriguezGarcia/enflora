@@ -1,0 +1,132 @@
+.adn-canabico {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: 1.1rem;
+  background: var(--color-surface);
+}
+
+.adn-canabico__resumen {
+  cursor: pointer;
+  font-family: var(--font-identidad);
+  font-weight: 700;
+  color: var(--color-primary);
+}
+
+.adn-canabico__ayuda {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 0.92rem;
+}
+
+.adn-canabico__arbol {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.adn-canabico__nodo {
+  position: relative;
+  padding: 0 0 1.1rem 1.15rem;
+}
+
+.adn-canabico__nodo::before {
+  content: "";
+  position: absolute;
+  top: 0.35rem;
+  left: 0.28rem;
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 999px;
+  background: var(--color-accent);
+  border: 2px solid var(--color-primary);
+}
+
+.adn-canabico__nodo:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 1.1rem;
+  left: 0.58rem;
+  bottom: 0;
+  width: 2px;
+  background: var(--color-accent-light);
+}
+
+.adn-canabico__tarjeta {
+  display: grid;
+  grid-template-columns: 4.4rem 1fr;
+  gap: 0.75rem;
+  padding: 0.8rem;
+  border-radius: 1rem;
+  background: var(--color-surface-secondary);
+}
+
+.adn-canabico__nodo--actual .adn-canabico__tarjeta {
+  outline: 2px solid var(--color-primary);
+}
+
+.adn-canabico__foto {
+  width: 4.4rem;
+  height: 4.4rem;
+  object-fit: cover;
+  border-radius: 0.85rem;
+  background: var(--color-surface);
+}
+
+.adn-canabico__foto--vacia {
+  background: color-mix(in srgb, var(--color-primary) 12%, var(--color-surface));
+}
+
+.adn-canabico__datos {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+
+  p,
+  h3 {
+    margin: 0;
+  }
+
+  p {
+    color: var(--color-text-secondary);
+    font-size: 0.88rem;
+  }
+}
+
+.adn-canabico__generacion {
+  font-size: 0.75rem !important;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-primary) !important;
+}
+
+.adn-canabico__nombre {
+  font-size: 1.02rem;
+  color: var(--color-text);
+}
+
+.formulario__ayuda {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 0.92rem;
+}
+
+.formulario__campo--check {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.bloque--exito {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}

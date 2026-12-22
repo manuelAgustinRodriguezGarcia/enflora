@@ -87,7 +87,7 @@ create table if not exists public.pagos (
   operacion_mp text,
   constraint pagos_ambiente_valido check (ambiente in ('prueba', 'produccion')),
   constraint pagos_tipo_valido check (tipo = 'licencia_cultivo'),
-  constraint pagos_precio_usd check (precio_usd = 30.00),
+  constraint pagos_precio_usd check (precio_usd in (20.00, 30.00)),
   constraint pagos_importe_positivo check (importe_ars > 0),
   constraint pagos_cotizacion_positiva check (cotizacion_valor > 0),
   constraint pagos_cotizacion_tipo check (cotizacion_tipo = 'billete_vendedor'),
@@ -289,7 +289,8 @@ begin
   if found then
     if v_pago.order_id is null then
       update public.pagos
-      set importe_ars = p_importe,
+      set precio_usd = 20.00,
+          importe_ars = p_importe,
           cotizacion_valor = p_cotizacion,
           cotizacion_fuente = p_fuente,
           cotizacion_publicada_en = p_publicada,
@@ -305,7 +306,7 @@ begin
         cotizacion_valor, cotizacion_fuente, cotizacion_publicada_en, cotizacion_tipo,
         external_reference
       ) values (
-        v_id, p_usuario, v_ciclo.id, p_ambiente, 30.00, p_importe,
+        v_id, p_usuario, v_ciclo.id, p_ambiente, 20.00, p_importe,
         p_cotizacion, p_fuente, p_publicada, 'billete_vendedor', v_id::text
       )
       returning * into v_pago;
@@ -320,6 +321,17 @@ begin
         for update;
         if not found then
           return jsonb_build_object('ok', false, 'codigo', 'pago_en_curso');
+        end if;
+        if v_pago.order_id is null then
+          update public.pagos
+          set precio_usd = 20.00,
+              importe_ars = p_importe,
+              cotizacion_valor = p_cotizacion,
+              cotizacion_fuente = p_fuente,
+              cotizacion_publicada_en = p_publicada,
+              actualizado_en = now()
+          where id = v_pago.id
+          returning * into v_pago;
         end if;
     end;
   end if;

@@ -5,7 +5,7 @@ import { ProveedorMotion } from "@/componentes/proveedor-motion";
 import { metadatosPublicos, NOMBRE_MARCA } from "@/lib/seo";
 
 export const metadata = metadatosPublicos({
-  titulo: `Cómo asocio mi marca? | Tu Marca`,
+  titulo: `¿Cómo asocio mi marca? | Tu Marca`,
   descripcion:
     `Conocé cómo asociar tu marca a ${NOMBRE_MARCA}, las opciones de presencia publicitaria y enviá tu propuesta comercial.`,
   canonical: "https://enflora.com.ar/partners-info",

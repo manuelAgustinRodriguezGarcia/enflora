@@ -24,8 +24,8 @@ export const textosPresentacion = {
   jugar: "¡AHORA SÍ, A JUGAR!",
   guardando: "GUARDANDO...",
   cancelar: "VOLVER",
-  diversion: "Querés volver a jugar por diversión?",
-  diversionAyuda: "Ingresá el mail o numero de telefono que ingresaste y jugá las veces que quieras!",
+  diversion: "¿Querés volver a jugar por diversión?",
+  diversionAyuda: "¡Ingresá el mail o numero de telefono que ingresaste y jugá las veces que quieras!",
 };
 
 export function leerDiversionRuleta() {

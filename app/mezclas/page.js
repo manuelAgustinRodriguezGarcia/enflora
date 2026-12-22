@@ -1,5 +1,4 @@
 import { redirect } from "next/navigation";
-import { EnlaceVolver } from "@/componentes/enlace-volver";
 import { PanelRecetas } from "@/componentes/mezclas/panel-recetas";
 import { cargarCatalogoMezclas } from "@/lib/mezclas/cargar";
 import { configuracionLista } from "@/lib/supabase/configuracion";
@@ -29,7 +28,6 @@ export default async function PaginaMezclas() {
 
   return (
     <section className="registros mezclas">
-      <EnlaceVolver href="/registros" etiqueta="Volver a registrar" />
       <h1>Mis mezclas</h1>
       {sinProductos ? null : (
         <p className="registros__intro">

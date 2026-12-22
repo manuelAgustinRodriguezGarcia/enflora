@@ -60,7 +60,9 @@ export function FormularioEntrar({ aviso, siguiente = "" }) {
   const [estado, accion, pendiente] = useActionState(entrar, null);
   const [, startTransition] = useTransition();
   const [visible, setVisible] = useState(false);
-  const [email, setEmail] = useState(estado?.email || "");
+  const emailAccion = estado?.email || "";
+  const [email, setEmail] = useState(emailAccion);
+  const [emailVisto, setEmailVisto] = useState(emailAccion);
   const [contrasena, setContrasena] = useState("");
   const [anchoDeslizar, setAnchoDeslizar] = useState(280);
   const formularioRef = useRef(null);
@@ -70,9 +72,10 @@ export function FormularioEntrar({ aviso, siguiente = "" }) {
 
   const listo = email.trim().length > 0 && contrasena.trim().length > 0;
 
-  useEffect(() => {
-    if (estado?.email) setEmail(estado.email);
-  }, [estado?.email]);
+  if (emailAccion && emailAccion !== emailVisto) {
+    setEmailVisto(emailAccion);
+    setEmail(emailAccion);
+  }
 
   const deslizarRef = useCallback((nodo) => {
     observadorRef.current?.disconnect();
@@ -116,7 +119,7 @@ export function FormularioEntrar({ aviso, siguiente = "" }) {
       <section className="auth">
         <div className="auth__intro">
           <h1>Iniciar Sesión</h1>
-          <p>Que bueno tenerte por acá!</p>
+          <p>¡Que bueno tenerte por acá!</p>
         </div>
         <form
           ref={formularioRef}
@@ -191,8 +194,11 @@ export function FormularioEntrar({ aviso, siguiente = "" }) {
               holdMs={0}
             />
           </div>
+          <Link className="formulario__olvido" href="/recuperar">
+            ¿Olvidaste tu contraseña?
+          </Link>
         </form>
-        <p className="auth__alta">No tenés cuenta? <Link href="/registro">Creá una</Link>.</p>
+        <p className="auth__alta">¿No tenés cuenta? <Link href="/registro">Creá una</Link>.</p>
       </section>
       {estado?.error || aviso ? (
         <p className="auth__aviso" role={estado?.error ? "alert" : "status"}>

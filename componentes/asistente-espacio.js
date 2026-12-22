@@ -1,8 +1,8 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { Info, Pencil } from "lucide-react";
+import { Pencil } from "lucide-react";
 import { agregarUnidad } from "@/app/cultivos/[id]/acciones";
 import { crearCultivo } from "@/app/cultivos/acciones";
 import { Aparecer, TextoCambio } from "@/componentes/aparecer";
@@ -10,6 +10,7 @@ import { Boton } from "@/componentes/boton";
 import { ContadorCantidad } from "@/componentes/contador-cantidad";
 import { IconoCaja, IconoCajas } from "@/componentes/iconos-ui";
 import { IndicadorEtapa } from "@/componentes/indicador-etapa";
+import { InfoUnidades } from "@/componentes/info-unidades";
 import { ModalConfirmacion } from "@/componentes/modal-confirmacion";
 import { PlantaAccordion } from "@/componentes/planta-accordion";
 import { PillPlantas, ResumenConfiguracion } from "@/componentes/resumen-configuracion";
@@ -51,14 +52,13 @@ import {
   visibleDe,
   volver,
 } from "@/lib/asistente-cultivo";
+import { fechaHoy } from "@/lib/etapas";
 import {
   MAXIMO_UNIDADES,
   preguntaCantidadUnidades,
-  TEXTO_AYUDA_CANTIDAD_UNIDADES,
   tiposDeUnidad,
 } from "@/lib/unidades";
 import { toque, transicionRapida, transicionToque, variantesPaso } from "@/lib/animaciones";
-import { publicarGuia } from "@/lib/guias/eventos";
 import { etiquetaMetodo } from "@/lib/metodos";
 
 const TIPOS_ESPACIO = [
@@ -180,12 +180,11 @@ function detalleEtapa(planta) {
 
 function tintaSobre(hex) {
   const n = Number.parseInt(hex.slice(1), 16);
-  const canales = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((canal) => {
-    const c = canal / 255;
-    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-  });
-  const luminancia = 0.2126 * canales[0] + 0.7152 * canales[1] + 0.0722 * canales[2];
-  return luminancia > 0.18 ? "#1a1a1a" : "#fff";
+  const r = (n >> 16) & 255;
+  const g = (n >> 8) & 255;
+  const b = n & 255;
+  const brillo = (r * 299 + g * 587 + b * 114) / 1000;
+  return brillo > 160 ? "#1a1a1a" : "#fff";
 }
 
 function PillsPlanta({ planta }) {
@@ -221,18 +220,9 @@ export function AsistenteEspacio({ metodosPersonalizados = [], espacio = null })
   const [claveAcordeonVista, setClaveAcordeonVista] = useState(
     () => `${estado.indice}:${estado.paso}`
   );
-  const [infoUnidadesAbierto, setInfoUnidadesAbierto] = useState(false);
   const [resultado, accion, pendiente] = useActionState(guardar, null);
   const claveAcordeon = `${estado.indice}:${estado.paso}`;
 
-  useEffect(() => {
-    publicarGuia({ tipo: "wizard-paso", paso: estado.paso, error: estado.error || "" });
-  }, [estado.paso, estado.error]);
-
-  useEffect(() => {
-    if (!resultado?.error || estado.paso !== "resumen") return;
-    publicarGuia({ tipo: "guardado-error", mensaje: resultado.error });
-  }, [resultado, estado.paso]);
   if (claveAcordeonVista !== claveAcordeon) {
     setClaveAcordeonVista(claveAcordeon);
     setAbierta(null);
@@ -326,18 +316,14 @@ export function AsistenteEspacio({ metodosPersonalizados = [], espacio = null })
         onIrAPaso={(id) => retroceder(irAVisible, id)}
       />
 
-      {gruposResumen.length ? <ResumenConfiguracion grupos={gruposResumen} /> : null}
+      <Aparecer
+        visible={gruposResumen.length > 0 && estado.paso !== "resumen"}
+        desplazar={false}
+      >
+        {gruposResumen.length ? <ResumenConfiguracion grupos={gruposResumen} /> : null}
+      </Aparecer>
 
-      {estado.paso === "cantidad_unidades" ? (
-        <button
-          type="button"
-          className="asistente__info-unidades"
-          onClick={() => setInfoUnidadesAbierto(true)}
-        >
-          <Info size={18} strokeWidth={1.9} aria-hidden="true" />
-          ¿Qué es una unidad de cultivo?
-        </button>
-      ) : null}
+      {estado.paso === "cantidad_unidades" ? <InfoUnidades /> : null}
 
       <Aparecer visible={Boolean(estado.error)}>
         <p className="formulario__error">{estado.error}</p>
@@ -357,7 +343,7 @@ export function AsistenteEspacio({ metodosPersonalizados = [], espacio = null })
         >
           {estado.paso === "espacio" ? (
             <div className="asistente__campos">
-              <label className="formulario__campo" data-tour="guia-espacio-nombre">
+              <label className="formulario__campo">
                 Nombre del espacio
                 <input
                   type="text"
@@ -366,15 +352,13 @@ export function AsistenteEspacio({ metodosPersonalizados = [], espacio = null })
                   onChange={(evento) => aplicar(cambiarNombreEspacio, evento.target.value)}
                 />
               </label>
-              <div data-tour="guia-espacio-tipo">
-                <Selector
-                  etiqueta="Tipo"
-                  valor={estado.tipo || null}
-                  onChange={(valor) => aplicar(cambiarTipoEspacio, valor)}
-                  opciones={TIPOS_ESPACIO}
-                  placeholder="Seleccionar"
-                />
-              </div>
+              <Selector
+                etiqueta="Tipo"
+                valor={estado.tipo || null}
+                onChange={(valor) => aplicar(cambiarTipoEspacio, valor)}
+                opciones={TIPOS_ESPACIO}
+                placeholder="Seleccionar"
+              />
             </div>
           ) : null}
 
@@ -386,7 +370,7 @@ export function AsistenteEspacio({ metodosPersonalizados = [], espacio = null })
                     ? "¿Cómo cultivás en exterior?"
                     : "¿Cómo cultivás en interior?"}
                 </p>
-                <div className="eleccion" data-tour="guia-unidad-tipo">
+                <div className="eleccion">
                   {tipos.map((tipo) => (
                     <motion.button
                       key={tipo.valor}
@@ -422,7 +406,7 @@ export function AsistenteEspacio({ metodosPersonalizados = [], espacio = null })
           ) : null}
 
           {estado.paso === "cantidad_unidades" ? (
-            <div className="asistente__cantidad-unidades" data-tour="guia-unidad-cantidad">
+            <div className="asistente__cantidad-unidades">
               <ContadorCantidad
                 valor={estado.cantidadUnidades}
                 minimo={1}
@@ -440,7 +424,6 @@ export function AsistenteEspacio({ metodosPersonalizados = [], espacio = null })
           ) : null}
 
           {unidad && estado.paso === "cantidad_plantas" ? (
-            <div data-tour="guia-plantas-cantidad">
             <ContadorCantidad
               valor={estado.cantidadPlantas}
               minimo={1}
@@ -449,7 +432,6 @@ export function AsistenteEspacio({ metodosPersonalizados = [], espacio = null })
               ariaLabel="Cantidad de plantas"
               onChange={(cantidad) => aplicar(cambiarCantidadPlantas, cantidad)}
             />
-            </div>
           ) : null}
 
           {unidad && estado.paso === "configuracion" ? (
@@ -458,7 +440,7 @@ export function AsistenteEspacio({ metodosPersonalizados = [], espacio = null })
                 <p className="asistente__actual">{unidad.nombre.trim() || "Unidad"}</p>
                 <PillPlantas cantidad={unidad.plantas.length} />
               </div>
-              <div className="eleccion eleccion--modos" data-tour="guia-plantas-modo">
+              <div className="eleccion eleccion--modos">
                 {MODOS.map((modo) => (
                   <motion.button
                     key={modo.valor}
@@ -484,7 +466,6 @@ export function AsistenteEspacio({ metodosPersonalizados = [], espacio = null })
                   onChange={(seleccion) => aplicar(cambiarGeneral, "genetica", seleccion)}
                 />
               </Aparecer>
-              <div data-tour="guia-plantas-metodo">
               <Aparecer visible={usaMetodo(unidad.modo)}>
                 <SelectorMetodo
                   metodosPersonalizados={metodos}
@@ -533,12 +514,11 @@ export function AsistenteEspacio({ metodosPersonalizados = [], espacio = null })
                   </PlantaAccordion>
                 ))}
               </div>
-              </div>
             </div>
           ) : null}
 
           {unidad && estado.paso === "etapa" ? (
-            <div className="bloque" data-tour="guia-plantas-etapa">
+            <div className="bloque">
               <fieldset className="opciones">
                 <legend>Etapa inicial</legend>
                 <p className="opciones__texto">
@@ -582,6 +562,7 @@ export function AsistenteEspacio({ metodosPersonalizados = [], espacio = null })
                         etiqueta="Inicio de la etapa"
                         valor={unidad.fechaEtapaGeneral}
                         onChange={(valor) => aplicar(cambiarFechaEtapaGeneral, valor)}
+                        fechaMaxima={fechaHoy()}
                       />
                     </>
                   ) : (
@@ -602,6 +583,7 @@ export function AsistenteEspacio({ metodosPersonalizados = [], espacio = null })
                           <SelectorFecha
                             etiqueta="Inicio de la etapa"
                             valor={planta.fechaInicioEtapa}
+                            fechaMaxima={fechaHoy()}
                             onChange={(valor) =>
                               aplicar(cambiarPlanta, indice, "fechaInicioEtapa", valor)
                             }
@@ -618,9 +600,9 @@ export function AsistenteEspacio({ metodosPersonalizados = [], espacio = null })
           {unidad && estado.paso === "cierre_unidad" && estado.indice === 0 && estado.unidades.length > 1 ? (
             <div className="bloque">
               <fieldset className="opciones">
-                <legend>Replicar configuración?</legend>
+                <legend>¿Replicar configuración?</legend>
                 <p className="opciones__texto">
-                  Querés repetir la misma configuración en todas tus unidades o preferís
+                  ¿Querés repetir la misma configuración en todas tus unidades o preferís
                   configurarla diferente?
                 </p>
                 <div
@@ -652,7 +634,6 @@ export function AsistenteEspacio({ metodosPersonalizados = [], espacio = null })
           {estado.paso === "resumen" ? (
             <form className="bloque asistente__final" action={accion}>
               <ResumenConfiguracion
-                titulo={estado.nombre.trim() || "Resumen"}
                 grupos={[
                   {
                     id: "tipo",
@@ -681,7 +662,7 @@ export function AsistenteEspacio({ metodosPersonalizados = [], espacio = null })
               {estado.soloUnidad ? (
                 <input type="hidden" name="espacio_id" value={estado.espacioId} />
               ) : null}
-              <Boton className="boton boton--cta" type="submit" disabled={pendiente} data-tour="guia-resumen-confirmar">
+              <Boton className="boton boton--cta" type="submit" disabled={pendiente}>
                 {estado.soloUnidad ? "Crear unidad" : "Crear espacio"}
               </Boton>
             </form>
@@ -698,18 +679,6 @@ export function AsistenteEspacio({ metodosPersonalizados = [], espacio = null })
         onConfirmar={seguir}
       />
 
-      <ModalConfirmacion
-        abierto={infoUnidadesAbierto}
-        onCerrar={() => setInfoUnidadesAbierto(false)}
-        className="modal--ayuda-unidades"
-        icono={<IconoCajas />}
-        titulo="¿Qué son las unidades de cultivo?"
-        descripcion={TEXTO_AYUDA_CANTIDAD_UNIDADES}
-        textoConfirmar="Entendido"
-        mostrarCancelar={false}
-        onConfirmar={() => setInfoUnidadesAbierto(false)}
-      />
-
       {estado.paso !== "resumen" ? (
         <div className="asistente__nav">
           {puedeVolver ? (
@@ -719,7 +688,7 @@ export function AsistenteEspacio({ metodosPersonalizados = [], espacio = null })
           ) : (
             <span />
           )}
-          <Boton type="button" onClick={seguir} data-tour="guia-asistente-continuar">
+          <Boton type="button" onClick={seguir}>
             Continuar
           </Boton>
         </div>

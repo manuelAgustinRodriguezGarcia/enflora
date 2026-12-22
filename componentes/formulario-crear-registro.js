@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import {
-  agendarTarea,
+  eliminarRegistro,
   guardarRegistro,
   obtenerRegistroCompleto,
   urlFotoOriginal,
@@ -41,9 +41,10 @@ export function FormularioCrearRegistro({
         registrosHoy={registrosHoy}
         accionGuardar={guardarRegistro}
         cargarRegistro={obtenerRegistroCompleto}
+        eliminarRegistro={eliminarRegistro}
         EditorSeguimiento={EditorSeguimiento}
         registroInicialId={registroInicialId}
-        agendarTarea={agendarTarea}
+        agendarTarea
         catalogoMezclas={catalogoMezclas}
         seleccionInicial={unidadInicialId ? { unidadId: unidadInicialId } : null}
         plantaIdsIniciales={plantaIdsIniciales}

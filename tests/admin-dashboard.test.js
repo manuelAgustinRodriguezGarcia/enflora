@@ -11,7 +11,6 @@ import {
   presentarResumen,
 } from "../lib/admin/dashboard-reglas.js";
 import { ACCESO_DATOS_ADMIN, evaluarSolicitudAdmin } from "../lib/admin/politica.js";
-import { evaluarAdmin, variableAdminDeModulo } from "../lib/admin/reglas.js";
 import { obtenerAdmin } from "../lib/admin/autorizacion.js";
 import { crearClienteRestringido } from "../lib/admin/servicio.js";
 import { afirmarSqlAdministrativo, hallazgosSqlAdministrativo, MUESTRAS_SQL_INVALIDAS } from "./ayudas/sintaxis-sql-admin.js";
@@ -85,17 +84,6 @@ function json(cuerpo, estado = 200) {
     headers: { "content-type": "application/json" },
   });
 }
-
-test("auditoría no se abre con el permiso de dashboard y ADMIN_IDS_AUDITORIA no abre el dashboard", () => {
-  assert.equal(variableAdminDeModulo("auditoria"), "ADMIN_IDS_AUDITORIA");
-  const soloDashboard = { ADMIN_IDS_DASHBOARD: ID_ADMIN };
-  const soloAuditoria = { ADMIN_IDS_AUDITORIA: ID_ADMIN };
-  assert.equal(evaluarAdmin(usuario(), "dashboard", { env: soloDashboard }).ok, true);
-  assert.equal(evaluarAdmin(usuario(), "auditoria", { env: soloDashboard }).ok, false);
-  assert.equal(evaluarAdmin(usuario(), "auditoria", { env: soloAuditoria }).ok, true);
-  assert.equal(evaluarAdmin(usuario(), "dashboard", { env: soloAuditoria }).ok, false);
-  assert.equal(evaluarAdmin(usuario(), "expo", { env: soloDashboard }).ok, false);
-});
 
 test("el resumen acepta conteos vacíos y descarta cualquier dato que no sea agregado", () => {
   const vacio = presentarResumen(ceros());
@@ -246,7 +234,7 @@ test("los ceros, la migración ausente y un error de Supabase no inventan cifras
 });
 
 test("las migraciones administrativas rechazan sintaxis de catálogo inválida", () => {
-  for (const archivo of ["supabase/admin-dashboard.sql", "supabase/admin-planes.sql", "supabase/admin-usuarios.sql", "supabase/admin-flora.sql", "supabase/admin-almacenamiento.sql", "supabase/admin-notificaciones.sql", "supabase/admin-partners.sql", "supabase/admin-auditoria.sql", "supabase/calendario-recordatorios.sql", "supabase/calendario-recordatorios-intentos.sql"]) {
+  for (const archivo of ["supabase/admin-dashboard.sql", "supabase/admin-planes.sql", "supabase/admin-usuarios.sql", "supabase/admin-flora.sql", "supabase/admin-almacenamiento.sql", "supabase/admin-notificaciones.sql", "supabase/admin-partners.sql", "supabase/calendario-recordatorios.sql", "supabase/calendario-recordatorios-intentos.sql"]) {
     afirmarSqlAdministrativo(fs.readFileSync(path.join(RAIZ, archivo), "utf8"), archivo);
   }
   for (const [nombre, muestra] of MUESTRAS_SQL_INVALIDAS) {

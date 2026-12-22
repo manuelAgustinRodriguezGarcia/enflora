@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { UserRound } from "lucide-react";
@@ -9,8 +9,47 @@ import { AvatarUsuario } from "@/componentes/avatar-usuario";
 import { esRutaApp } from "@/lib/navegacion";
 
 const AVATAR_VACIO = { url: "", expira: 0 };
+const EVENTO_RUTA = "enflora:ruta";
 
 let pedidoEncabezado = null;
+
+function avisarRuta() {
+  queueMicrotask(() => {
+    window.dispatchEvent(new Event(EVENTO_RUTA));
+  });
+}
+
+function envolverHistoria(metodo) {
+  const actual = history[metodo];
+  if (actual.__enflora) return;
+  function envuelto(...argumentos) {
+    const resultado = actual.apply(this, argumentos);
+    avisarRuta();
+    return resultado;
+  }
+  envuelto.__enflora = true;
+  history[metodo] = envuelto;
+}
+
+function instalarAvisoHistoria() {
+  envolverHistoria("pushState");
+  envolverHistoria("replaceState");
+}
+
+function suscribirRuta(alCambiar) {
+  instalarAvisoHistoria();
+  window.addEventListener("popstate", alCambiar);
+  window.addEventListener(EVENTO_RUTA, alCambiar);
+  return () => {
+    window.removeEventListener("popstate", alCambiar);
+    window.removeEventListener(EVENTO_RUTA, alCambiar);
+  };
+}
+
+function rutaDelNavegador() {
+  instalarAvisoHistoria();
+  return window.location.pathname || "";
+}
 
 function pedirEncabezado() {
   if (!pedidoEncabezado) {
@@ -31,7 +70,7 @@ export function EnlacePerfilCliente({
   consultar = false,
 }) {
   const rutaRouter = usePathname() || "";
-  const [rutaNavegador, setRutaNavegador] = useState("");
+  const rutaReal = useSyncExternalStore(suscribirRuta, rutaDelNavegador, () => rutaRouter);
   const firma = `${resuelto ? 1 : 0}|${inicial}|${avatar?.url || ""}|${avatar?.expira || 0}`;
   const [firmaVista, setFirmaVista] = useState(firma);
   const [vista, setVista] = useState({
@@ -49,17 +88,13 @@ export function EnlacePerfilCliente({
     });
   }
 
-  // El layout raíz no se vuelve a renderizar al cambiar de ruta. Si usePathname
-  // no coincide con la URL real, igual mostramos el botón con la ruta del navegador.
-  useEffect(() => {
-    if (esRutaApp(rutaRouter)) return undefined;
-    const actual = window.location.pathname || "";
-    if (!esRutaApp(actual)) return undefined;
-    setRutaNavegador((previo) => (previo === actual ? previo : actual));
-    return undefined;
-  }, [rutaRouter]);
+  // pushState y replaceState no disparan popstate. El store escucha los dos,
+  // además del atrás y el adelante. El layout raíz puede conservar un pathname viejo.
+  const ruta = esRutaApp(rutaRouter) ? rutaRouter : esRutaApp(rutaReal) ? rutaReal : "";
 
-  const ruta = esRutaApp(rutaRouter) ? rutaRouter : rutaNavegador;
+  useEffect(() => {
+    instalarAvisoHistoria();
+  }, []);
 
   useEffect(() => {
     if (!consultar || vista.resuelto || !esRutaApp(ruta)) return undefined;

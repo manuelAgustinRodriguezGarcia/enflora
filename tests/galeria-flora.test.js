@@ -211,7 +211,11 @@ test("mensajes, lugar y enlace al registro", () => {
   assert.equal(textoLugarGaleria({ unidad_nombre: "Carpa hidro", espacio_nombre: "Casa delfi" }), "Carpa hidro en Casa delfi");
   assert.equal(textoLugarGaleria({ unidad_nombre: "Carpa hidro" }), "Carpa hidro");
   assert.equal(textoLugarGaleria({ espacio_nombre: "Casa delfi" }), "Casa delfi");
-  assert.equal(hrefRegistroGaleria(FOTO_A), `/registros?editar=${FOTO_A}`);
+  assert.equal(
+    hrefRegistroGaleria(FOTO_A, UNIDAD),
+    `/registros/historial?unidad=${UNIDAD}&registro=${FOTO_A}#evento-${FOTO_A}`,
+  );
+  assert.equal(hrefRegistroGaleria(FOTO_A), `/registros/historial?registro=${FOTO_A}#evento-${FOTO_A}`);
   assert.equal(hrefRegistroGaleria("no-es-uuid"), "");
 });
 
@@ -377,6 +381,8 @@ test("la ruta de galería exige sesión y no entra en la navegación inferior", 
   const acciones = leer("app/galeria/acciones.js");
   const servidor = leer("lib/galeria-flora-servidor.js");
   const visor = leer("componentes/galeria/visor-galeria-flora.js");
+  const historial = leer("app/registros/historial/page.js");
+  const dia = leer("componentes/historial-dia-app.js");
   const panel = leer("componentes/galeria/panel-galeria-flora.js");
   const estilos = leer("estilos/paginas/_galeria.scss");
   const inicio = leer("componentes/inicio/panel-inicio.js");
@@ -396,6 +402,13 @@ test("la ruta de galería exige sesión y no entra en la navegación inferior", 
   assert.match(visor, /noScroll/);
   assert.match(visor, /urlFotoOriginal/);
   assert.match(visor, /hrefRegistroGaleria/);
+  assert.match(visor, /fotoActual\.unidad_id/);
+  assert.doesNotMatch(visor, /\/registros\?editar=/);
+  assert.match(historial, /registroDesdeConsulta/);
+  assert.match(historial, /hrefHistorialRegistro/);
+  assert.match(historial, /registroDestinoId/);
+  assert.match(dia, /historial-evento--destino/);
+  assert.match(dia, /scrollIntoView/);
   assert.match(visor, /Close:\s*"Cerrar"/);
   assert.doesNotMatch(visor, /createSignedUrl|portada_ruta|disableSwipeNavigation:\s*true/);
   assert.match(panel, /IntersectionObserver/);

@@ -1,8 +1,6 @@
 "use client";
 
-import { TextoCambio } from "@/componentes/aparecer";
 import { Boton } from "@/componentes/boton";
-import { etiquetaEstadoPlanta } from "@/componentes/contenido-tarjeta-planta";
 import { IndicadorEtapa } from "@/componentes/indicador-etapa";
 import { ListaEntrada } from "@/componentes/lista-entrada";
 import { TransicionVista } from "@/componentes/transicion-vista";
@@ -19,13 +17,8 @@ import {
   fechaInicioPlanta,
   formatearFecha,
   textoDias,
+  textosTarjetaHistorialEtapa,
 } from "@/lib/etapas";
-
-function periodoHistorial(fila) {
-  const inicio = formatearFecha(fila.fecha_inicio);
-  if (!fila.fecha_fin) return `Desde ${inicio}`;
-  return `${inicio} → ${formatearFecha(fila.fecha_fin)}`;
-}
 
 export function VistaPlanta() {
   const { estado, registrarDesde } = useDemo();
@@ -57,9 +50,9 @@ export function VistaPlanta() {
               <span className="tarjeta__valor">{planta.metodo || "—"}</span>
             </span>
             <span className="tarjeta__dato">
-              <span className="tarjeta__etiqueta">Estado</span>
+              <span className="tarjeta__etiqueta">Espacio - Unidad</span>
               <span className="tarjeta__valor">
-                <TextoCambio>{etiquetaEstadoPlanta(planta.estado)}</TextoCambio>
+                {espacio?.nombre || "—"} · {unidad?.nombre || "—"}
               </span>
             </span>
             <span className="tarjeta__dato">
@@ -69,12 +62,6 @@ export function VistaPlanta() {
             <span className="tarjeta__dato">
               <span className="tarjeta__etiqueta">Antigüedad</span>
               <span className="tarjeta__valor">{textoDias(Math.max(0, diasEntre(inicioPlanta, hoy)))}</span>
-            </span>
-            <span className="tarjeta__dato">
-              <span className="tarjeta__etiqueta">Ubicación</span>
-              <span className="tarjeta__valor">
-                {espacio?.nombre || "—"} · {unidad?.nombre || "—"}
-              </span>
             </span>
           </div>
         </header>
@@ -86,22 +73,29 @@ export function VistaPlanta() {
         <h2>Historial de etapas</h2>
         <ListaEntrada>
           {historial.map((fila, indice) => {
-            const fin = fila.fecha_fin || hoy;
             const clase = esEtapa(fila.etapa)
               ? `tarjeta tarjeta--historial tarjeta--${fila.etapa}`
               : "tarjeta tarjeta--historial";
+            const textos = textosTarjetaHistorialEtapa({
+              etapa: fila.etapa,
+              fechaInicio: fila.fecha_inicio,
+              fechaFin: fila.fecha_fin,
+              hoy,
+            });
             return (
               <li className={clase} key={`${fila.etapa}-${fila.fecha_inicio}-${indice}`}>
                 <IndicadorEtapa etapa={fila.etapa} tamano="compacto" />
                 <div className="tarjeta__historial-derecha">
-                  <span className="tarjeta__dias">{textoDias(diasEntre(fila.fecha_inicio, fin))}</span>
-                  <span className="tarjeta__meta">{periodoHistorial(fila)}</span>
+                  <span className="tarjeta__dias">{textos.principal}</span>
+                  {textos.periodo ? <span className="tarjeta__meta">{textos.periodo}</span> : null}
                 </div>
               </li>
             );
           })}
         </ListaEntrada>
-        <CambiarEtapaDemo planta={planta} />
+        {planta.estado !== "finalizada" && planta.etapa !== "finalizado" ? (
+          <CambiarEtapaDemo planta={planta} />
+        ) : null}
         {unidad ? (
           <Boton
             type="button"

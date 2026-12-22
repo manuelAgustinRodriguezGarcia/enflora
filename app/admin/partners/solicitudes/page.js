@@ -1,3 +1,4 @@
+import { FiltroSelectorAdmin } from "@/componentes/admin/partners-filtros";
 import { AvisoPartners, MarcoPartners, PaginacionPartners, TablaSolicitudes } from "@/componentes/admin/partners-marco";
 import { leerSolicitudesPartners } from "@/lib/admin/partners";
 import { LIMITE_PARTNERS, interpretarSolicitudes } from "@/lib/admin/partners-reglas";
@@ -33,17 +34,20 @@ export default async function PaginaSolicitudes({ searchParams }) {
           Buscar
           <input name="q" defaultValue={consulta.busqueda} maxLength={80} />
         </label>
-        <label className="admin-planes__campo">
-          Estado
-          <select name="estado" defaultValue={consulta.estado}>
-            <option value="todos">Todas</option>
-            <option value="recibida">Recibidas</option>
-            <option value="en_revision">En revisión</option>
-            <option value="aprobada">Aprobadas</option>
-            <option value="rechazada">Rechazadas</option>
-            <option value="cerrada">Cerradas</option>
-          </select>
-        </label>
+        <FiltroSelectorAdmin
+          id="solicitudes-estado"
+          nombre="estado"
+          etiqueta="Estado"
+          valor={consulta.estado}
+          opciones={[
+            { valor: "todos", etiqueta: "Todas" },
+            { valor: "recibida", etiqueta: "Recibidas" },
+            { valor: "en_revision", etiqueta: "En revisión" },
+            { valor: "aprobada", etiqueta: "Aprobadas" },
+            { valor: "rechazada", etiqueta: "Rechazadas" },
+            { valor: "cerrada", etiqueta: "Cerradas" },
+          ]}
+        />
         <button className="admin-dash__actualizar" type="submit">Filtrar</button>
       </form>
       {listado.estado === "listo" ? <TablaSolicitudes filas={listado.lista.filas} /> : null}

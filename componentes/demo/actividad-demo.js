@@ -14,7 +14,7 @@ import {
 const LIMITE_VISIBLE = 5;
 
 function valorParametro(fila) {
-  if (fila.tipo_valor === "numero") return fila.valor_numero;
+  if (fila.tipo_valor === "numero") return String(fila.valor_numero).replace(".", ",");
   return fila.valor_texto;
 }
 

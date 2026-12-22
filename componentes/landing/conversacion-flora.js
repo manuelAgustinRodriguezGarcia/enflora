@@ -7,23 +7,23 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import TextType from "@/componentes/landing/text-type";
 import { MarcaEnflora } from "@/componentes/marca-enflora";
 
-const MENSAJE_INICIAL = "Entrada en mano porfavor!";
+const MENSAJE_INICIAL = "¡Entrada en mano porfavor!";
 
 const OPCIONES = [
   {
     id: "entrada",
-    etiqueta: "Sí, acá está!",
-    respuesta: "Pefeeeto caballedo pefeeto!",
+    etiqueta: "¡Sí, acá está!",
+    respuesta: "¡Pefeeeto caballedo pefeeto!",
   },
   {
     id: "lista",
-    etiqueta: "Estoy en la lista!",
-    respuesta: "Es cierto! Mil disculpas.",
+    etiqueta: "¡Estoy en la lista!",
+    respuesta: "¡Es cierto! Mil disculpas.",
   },
   {
     id: "famoso",
-    etiqueta: "Dejame entrar, no sabes quién soy!?",
-    respuesta: "Aguantaaa, a ver la entrada?",
+    etiqueta: "¡¿Dejame entrar, no sabes quién soy!?",
+    respuesta: "Aguantaaa, ¿a ver la entrada?",
   },
 ];
 
@@ -135,11 +135,15 @@ export function ConversacionFlora({
     setMensajes([{ id: "flora-intro", rol: "flora", texto: MENSAJE_INICIAL, animar: true }]);
   }, [activo]);
 
+  const enPista = fase === "choosing" && !reducido && !bloqueo;
+  const [enPistaVista, setEnPistaVista] = useState(enPista);
+  if (enPistaVista !== enPista) {
+    setEnPistaVista(enPista);
+    if (!enPista) setPistaIndice(-1);
+  }
+
   useEffect(() => {
-    if (fase !== "choosing" || reducido || bloqueo) {
-      setPistaIndice(-1);
-      return undefined;
-    }
+    if (!enPista) return undefined;
 
     const timers = [];
     const DURACION = 620;
@@ -170,9 +174,8 @@ export function ConversacionFlora({
 
     return () => {
       timers.forEach((id) => window.clearTimeout(id));
-      setPistaIndice(-1);
     };
-  }, [fase, reducido, bloqueo]);
+  }, [enPista]);
 
   const alListoIntro = useCallback(() => {
     setFase((actual) => (actual === "intro" ? "choosing" : actual));

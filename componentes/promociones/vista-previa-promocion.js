@@ -13,7 +13,7 @@ export function VistaPreviaPromocion({ campana, mostrarCta = true }) {
 
   return (
     <article className="promo-inicio">
-      <p className="promo-inicio__etiqueta">{etiqueta}</p>
+      {etiqueta === "Publicidad" ? null : <p className="promo-inicio__etiqueta">{etiqueta}</p>}
       {typeof imagen === "string" && imagen.startsWith("https://") ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img className="promo-inicio__imagen" src={imagen} alt="" />

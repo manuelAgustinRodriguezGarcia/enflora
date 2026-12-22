@@ -1,15 +1,17 @@
 "use client";
 
-import Link from "next/link";
 import { useRef, useState } from "react";
-import { PackageOpen } from "lucide-react";
+import { FlaskConical, PackagePlus } from "lucide-react";
 import { Selector } from "@/componentes/selector";
 import { FilaDosisProducto } from "@/componentes/mezclas/fila-dosis-producto";
+import { ModalProducto } from "@/componentes/mezclas/modal-producto";
+import { ModalReceta } from "@/componentes/mezclas/modal-receta";
 import { UNIDADES_VOLUMEN, cantidadAplicada, esUnidadPorLitro, textoMedida } from "@/lib/mezclas/calculo";
 import {
   aplicarRecetaEnBorrador,
   componentesDeReceta,
   componentesExtra,
+  claveFabricante,
   mezclaAjustada,
   mezclaVacia,
 } from "@/lib/mezclas/reglas";
@@ -56,6 +58,12 @@ function conInclusion(borrador) {
   };
 }
 
+function upsertPorId(lista, item) {
+  const indice = lista.findIndex((entrada) => entrada.id === item.id);
+  if (indice < 0) return [...lista, item];
+  return lista.map((entrada) => (entrada.id === item.id ? item : entrada));
+}
+
 export function SeccionMezclaRegistro({
   visible,
   deshabilitado = false,
@@ -66,11 +74,27 @@ export function SeccionMezclaRegistro({
   onChange,
 }) {
   const [aviso, setAviso] = useState("");
+  const [listaProductos, setListaProductos] = useState(productos);
+  const [listaRecetas, setListaRecetas] = useState(recetas);
+  const [productosOrigen, setProductosOrigen] = useState(productos);
+  const [recetasOrigen, setRecetasOrigen] = useState(recetas);
+  const [modalProducto, setModalProducto] = useState(false);
+  const [modalReceta, setModalReceta] = useState(false);
   const anclaMezcla = useRef(null);
+
+  if (productos !== productosOrigen) {
+    setProductosOrigen(productos);
+    setListaProductos(productos);
+  }
+  if (recetas !== recetasOrigen) {
+    setRecetasOrigen(recetas);
+    setListaRecetas(recetas);
+  }
+
   if (!visible) return null;
 
   const borrador = mezcla || mezclaVacia();
-  const recetasVisibles = recetas.filter((item) => item.activa || item.id === borrador.recetaId);
+  const recetasVisibles = listaRecetas.filter((item) => item.activa || item.id === borrador.recetaId);
   const deReceta = componentesDeReceta(borrador);
   const extras = componentesExtra(borrador);
   const idsReceta = new Set(deReceta.map((item) => item.productoId).filter(Boolean));
@@ -85,7 +109,7 @@ export function SeccionMezclaRegistro({
   }
 
   function elegirReceta(id) {
-    const receta = id ? recetas.find((item) => item.id === id) : null;
+    const receta = id ? listaRecetas.find((item) => item.id === id) : null;
     if (id && !receta) return;
     const aplicado = aplicarRecetaEnBorrador(borrador, receta || null);
     publicar(aplicado.borrador, aplicado.aviso);
@@ -109,21 +133,58 @@ export function SeccionMezclaRegistro({
     publicar({ ...borrador, componentes: [...deReceta, ...siguientes] });
   }
 
+  function agregarProductoAlRiego(productoId = "") {
+    const vacia = extras.find((item) => !item.productoId);
+    if (productoId && vacia) {
+      const siguientes = extras.map((item) => (item === vacia ? { ...item, productoId } : item));
+      publicar({ ...borrador, componentes: [...deReceta, ...siguientes] });
+      return;
+    }
+    if (productoId && (idsReceta.has(productoId) || extras.some((item) => item.productoId === productoId))) {
+      return;
+    }
+    publicar({
+      ...borrador,
+      componentes: [...borrador.componentes, { ...filaVacia(), productoId }],
+    });
+  }
+
+  function alGuardarProducto(producto) {
+    setListaProductos((previa) => upsertPorId(previa, producto));
+    agregarProductoAlRiego(producto.id);
+  }
+
+  function alCambiarMarca(actual, siguiente) {
+    const clave = claveFabricante(actual);
+    setListaProductos((previa) =>
+      previa.map((producto) =>
+        claveFabricante(producto.fabricante) === clave ? { ...producto, fabricante: siguiente } : producto
+      )
+    );
+  }
+
+  function alGuardarReceta(receta) {
+    if (!receta?.id) return;
+    setListaRecetas((previa) => upsertPorId(previa, receta));
+    const aplicado = aplicarRecetaEnBorrador(borrador, receta);
+    publicar(aplicado.borrador, aplicado.aviso);
+  }
+
+  function abrirNuevaMezcla() {
+    if (listaProductos.filter((item) => item.activo !== false).length === 0) {
+      setAviso("Para crear una mezcla primero cargá un producto.");
+      setModalProducto(true);
+      return;
+    }
+    setAviso("");
+    setModalReceta(true);
+  }
+
   return (
     <section className="registro-crear__seccion registro-crear__mezcla" aria-labelledby="registro-mezcla-titulo">
-      <div className="registro-crear__seccion-cabecera">
-        <h2 className="registro-crear__etiqueta" id="registro-mezcla-titulo">
-          Mezcla
-        </h2>
-        <span className="mezclas__accesos">
-          <Link className="registro-crear__enlace" href="/registros/productos">
-            Mis productos
-          </Link>
-          <Link className="registro-crear__enlace" href="/mezclas">
-            Mezclas
-          </Link>
-        </span>
-      </div>
+      <h2 className="registro-crear__etiqueta" id="registro-mezcla-titulo">
+        Mezcla
+      </h2>
 
       {!disponible ? (
         <p className="registro-crear__ayuda">
@@ -148,6 +209,30 @@ export function SeccionMezclaRegistro({
               ancla={anclaMezcla}
               alinear="start"
             />
+          </div>
+
+          <div className="mezclas__altas">
+            <button
+              type="button"
+              className="boton boton--secundario mezclas__sumar"
+              onClick={() => {
+                setAviso("");
+                setModalProducto(true);
+              }}
+              disabled={deshabilitado}
+            >
+              <PackagePlus strokeWidth={1.75} aria-hidden="true" />
+              Nuevo producto
+            </button>
+            <button
+              type="button"
+              className="boton boton--secundario mezclas__sumar"
+              onClick={abrirNuevaMezcla}
+              disabled={deshabilitado}
+            >
+              <FlaskConical strokeWidth={1.75} aria-hidden="true" />
+              Nueva mezcla
+            </button>
           </div>
 
           {verVolumen ? (
@@ -193,7 +278,7 @@ export function SeccionMezclaRegistro({
                 return (
                   <li key={componente.productoId || componente.orden}>
                     <span>
-                      {nombreProducto(productos, componente.productoId)} —{" "}
+                      {nombreProducto(listaProductos, componente.productoId)} —{" "}
                       {textoMedida(componente.cantidad, componente.unidad)}
                     </span>
                     {total ? <span className="mezclas__resumen-total">Total: {total}</span> : null}
@@ -211,7 +296,7 @@ export function SeccionMezclaRegistro({
                 <li key={`extra-${componente.productoId || "nuevo"}-${indice}`}>
                   <FilaDosisProducto
                     id={`riego-producto-${indice}`}
-                    productos={productos}
+                    productos={listaProductos}
                     ocupados={[
                       ...idsReceta,
                       ...extras.flatMap((item, posicion) =>
@@ -239,15 +324,21 @@ export function SeccionMezclaRegistro({
           ) : null}
           {aviso ? <p className="formulario__error">{aviso}</p> : null}
 
-          <button
-            type="button"
-            className="boton boton--secundario mezclas__sumar"
-            onClick={() => publicar({ ...borrador, componentes: [...borrador.componentes, filaVacia()] })}
-            disabled={deshabilitado}
-          >
-            <PackageOpen strokeWidth={1.75} aria-hidden="true" />
-            Agregar producto
-          </button>
+          <ModalProducto
+            abierto={modalProducto}
+            producto={null}
+            productos={listaProductos}
+            onCerrar={() => setModalProducto(false)}
+            onGuardado={alGuardarProducto}
+            onMarcaCambiada={alCambiarMarca}
+          />
+          <ModalReceta
+            abierto={modalReceta}
+            receta={null}
+            productos={listaProductos}
+            onCerrar={() => setModalReceta(false)}
+            onGuardado={alGuardarReceta}
+          />
         </>
       )}
     </section>

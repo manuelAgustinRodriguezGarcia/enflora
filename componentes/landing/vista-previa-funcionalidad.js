@@ -36,16 +36,6 @@ export function VistaPreviaFuncionalidad({ preview, titulo }) {
           fetchPriority="low"
           quality={75}
         />
-        <div className="producto-preview__demo">
-          <p className="producto-preview__demo-texto">¿Querés probarlo vos?</p>
-          <Link
-            className="landing__accion landing__accion--principal producto-preview__demo-boton"
-            href="/demo"
-            aria-label={`Probar demo de ${titulo}`}
-          >
-            Probar demo
-          </Link>
-        </div>
       </div>
       <Link
         className="landing__accion landing__accion--principal producto-preview__cta"

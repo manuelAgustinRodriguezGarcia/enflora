@@ -64,7 +64,7 @@ begin
   ) then
     alter table public.tareas_programadas
       add constraint tareas_tipo_valido
-      check (tipo in ('riego', 'fertilizacion', 'poda', 'revision', 'personalizada'));
+      check (tipo in ('riego', 'trasplante', 'poda', 'revision', 'personalizada'));
   end if;
 
   if not exists (
@@ -351,7 +351,7 @@ begin
     raise exception 'No hay sesión.';
   end if;
 
-  if p_tipo is null or p_tipo not in ('riego', 'fertilizacion', 'poda', 'revision', 'personalizada') then
+  if p_tipo is null or p_tipo not in ('riego', 'trasplante', 'poda', 'revision', 'personalizada') then
     raise exception 'El tipo de tarea no es válido.';
   end if;
 

@@ -4,13 +4,16 @@ import {
   Boxes,
   Calendar,
   ChevronDown,
+  Filter,
+  Leaf,
   Pause,
   Pencil,
+  PlantPot,
   Play,
-  Sprout,
   Thermometer,
   Trash2,
   Video,
+  X,
 } from "lucide-react";
 
 // Iconos funcionales: Lucide. IconoEliminarPlanta*, IconoInstagram y las ilustraciones de marca
@@ -51,8 +54,16 @@ export function IconoCalendario({ className }) {
   return <Calendar className={className} strokeWidth={1.75} aria-hidden="true" />;
 }
 
+export function IconoFiltro({ className }) {
+  return <Filter className={className} strokeWidth={1.75} aria-hidden="true" />;
+}
+
 export function IconoPlanta({ className }) {
-  return <Sprout className={className} strokeWidth={1.75} aria-hidden="true" />;
+  return <PlantPot className={className} strokeWidth={1.75} aria-hidden="true" />;
+}
+
+export function IconoHoja({ className }) {
+  return <Leaf className={className} strokeWidth={1.75} aria-hidden="true" />;
 }
 
 export function IconoInstagram({ className }) {
@@ -96,4 +107,8 @@ export function IconoReproducir({ className }) {
 
 export function IconoPausa({ className }) {
   return <Pause className={className} fill="currentColor" strokeWidth={1.5} aria-hidden="true" />;
+}
+
+export function IconoCerrar({ className }) {
+  return <X className={className} strokeWidth={2} aria-hidden="true" />;
 }

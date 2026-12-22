@@ -4,7 +4,7 @@ const ARCHIVOS = {
   vegetativo: "/iconos/i-vegetativo.svg",
   enflora: "/logos/enflora-isotipo-dark-green.svg",
   secado: "/iconos/i-secado.svg",
-  finalizado: "/iconos/i-finalizado.svg",
+  finalizado: "/iconos/i-curado.svg",
 };
 
 export function IconoEtapa({ etapa, className }) {

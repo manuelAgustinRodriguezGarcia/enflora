@@ -226,6 +226,22 @@ test("la navegación de la aplicación pide su propia ruta y no la landing cache
   assert.doesNotMatch(CODIGO, /caches\.match\(\s*["']\/["']\s*\)/);
 });
 
+test("el service worker no intercepta ni guarda el contenido compartido", async () => {
+  const sw = cargarSw();
+  const compartido = await sw.navegar({
+    method: "GET",
+    mode: "navigate",
+    url: "https://enflora.com.ar/compartir/abcdefghijklmnopqrstuvwxyz0123456789ABCDE",
+  });
+  assert.equal(compartido, undefined);
+  const api = await sw.navegar({
+    method: "GET",
+    mode: "cors",
+    url: "https://enflora.com.ar/api/compartir/abcdefghijklmnopqrstuvwxyz0123456789ABCDE/foto/cccccccc-cccc-4ccc-8ccc-ccccccccccc1",
+  });
+  assert.equal(api, undefined);
+});
+
 test("la actualización espera al usuario y la navegación sin red usa la pantalla offline", async () => {
   const sw = cargarSw({
     fetchImpl: async () => {

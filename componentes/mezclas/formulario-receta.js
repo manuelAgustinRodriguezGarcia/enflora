@@ -105,6 +105,7 @@ export function FormularioReceta({
 
   async function guardar(evento) {
     evento.preventDefault();
+    evento.stopPropagation();
     if (guardando) return;
     setGuardando(true);
     setError("");
@@ -138,7 +139,11 @@ export function FormularioReceta({
     }
     onEstado?.({ sucio: false, guardando: false });
     if (onGuardado) {
-      onGuardado();
+      onGuardado({
+        id: resultado.id || datos.id,
+        activa: receta?.activa !== false,
+        ...previo.receta,
+      });
       return;
     }
     router.push("/mezclas");

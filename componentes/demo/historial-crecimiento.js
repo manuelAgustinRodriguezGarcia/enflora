@@ -4,23 +4,62 @@ import { Dialog } from "@base-ui/react/dialog";
 import Image from "next/image";
 import { useEffect, useMemo, useState } from "react";
 import { Boton } from "@/componentes/boton";
-import { IconoChevron, IconoPausa, IconoReproducir, IconoVideo } from "@/componentes/iconos-ui";
+import { IconoCerrar, IconoChevron, IconoPausa, IconoReproducir, IconoVideo } from "@/componentes/iconos-ui";
 import { IndicadorEtapa } from "@/componentes/indicador-etapa";
 import { textoDiaCultivo } from "@/lib/demo/historial/historial-demo";
 import { formatearFecha } from "@/lib/etapas";
 
 const INTERVALO_BASE = 900;
-const PRECARGA = 4;
+const PRECARGA_CONCURRENCIA = 4;
 const VELOCIDADES = [
   { valor: 0.5, etiqueta: "0,5×" },
   { valor: 1, etiqueta: "1×" },
   { valor: 2, etiqueta: "2×" },
 ];
 
-function precargar(foto) {
-  if (!foto || typeof window === "undefined") return;
-  const imagen = new window.Image();
-  imagen.src = foto.url;
+const cachePrecarga = new Map();
+
+function precargarUrl(url) {
+  if (!url || typeof window === "undefined") return Promise.resolve(false);
+  const existente = cachePrecarga.get(url);
+  if (existente) return existente;
+
+  const promesa = new Promise((resolve) => {
+    const imagen = new window.Image();
+    imagen.decoding = "async";
+    imagen.onload = () => {
+      if (typeof imagen.decode === "function") {
+        imagen.decode().then(() => resolve(true)).catch(() => resolve(true));
+        return;
+      }
+      resolve(true);
+    };
+    imagen.onerror = () => {
+      cachePrecarga.delete(url);
+      resolve(false);
+    };
+    imagen.src = url;
+  });
+
+  cachePrecarga.set(url, promesa);
+  return promesa;
+}
+
+async function precargarFotos(fotos) {
+  const urls = [...new Set((fotos || []).map((foto) => foto?.url).filter(Boolean))];
+  if (!urls.length) return;
+
+  let indice = 0;
+  async function trabajador() {
+    while (indice < urls.length) {
+      const actual = indice;
+      indice += 1;
+      await precargarUrl(urls[actual]);
+    }
+  }
+
+  const trabajadores = Math.min(PRECARGA_CONCURRENCIA, urls.length);
+  await Promise.all(Array.from({ length: trabajadores }, () => trabajador()));
 }
 
 export function HistorialCrecimiento({ historial }) {
@@ -33,28 +72,42 @@ export function HistorialCrecimiento({ historial }) {
   const foto = fotos[indice] || null;
   const ultimo = indice >= fotos.length - 1;
   const total = fotos.length;
+  useEffect(() => {
+    precargarFotos(fotos);
+  }, [fotos]);
 
   useEffect(() => {
     if (!abierto || !reproduciendo) return undefined;
-    const temporizador = window.setTimeout(() => {
+    let cancelado = false;
+    let temporizador = 0;
+
+    (async () => {
+      const inicio = Date.now();
+      await precargarUrl(fotos[indice]?.url);
+      if (cancelado) return;
       if (indice >= total - 1) {
         setReproduciendo(false);
         return;
       }
-      setIndice(indice + 1);
-    }, INTERVALO_BASE / velocidad);
-    return () => window.clearTimeout(temporizador);
-  }, [abierto, reproduciendo, indice, total, velocidad]);
+      await precargarUrl(fotos[indice + 1]?.url);
+      if (cancelado) return;
+      const restante = Math.max(0, INTERVALO_BASE / velocidad - (Date.now() - inicio));
+      temporizador = window.setTimeout(() => {
+        if (!cancelado) setIndice(indice + 1);
+      }, restante);
+    })();
 
-  useEffect(() => {
-    if (!abierto) return;
-    for (let paso = 1; paso <= PRECARGA; paso += 1) precargar(fotos[indice + paso]);
-  }, [abierto, indice, fotos]);
+    return () => {
+      cancelado = true;
+      window.clearTimeout(temporizador);
+    };
+  }, [abierto, reproduciendo, indice, total, velocidad, fotos]);
 
   function abrir() {
     setIndice(0);
     setReproduciendo(true);
     setAbierto(true);
+    precargarFotos(fotos);
   }
 
   function alternar() {
@@ -90,7 +143,13 @@ export function HistorialCrecimiento({ historial }) {
 
   return (
     <>
-      <Boton type="button" variante="secundario" className="boton--ancho historial-crecimiento__abrir" onClick={abrir}>
+      <Boton
+        type="button"
+        className="boton--ancho historial-crecimiento__abrir"
+        onClick={abrir}
+        onPointerEnter={() => precargarFotos(fotos)}
+        onFocus={() => precargarFotos(fotos)}
+      >
         <IconoVideo className="historial-crecimiento__icono" />
         Ver crecimiento
       </Boton>
@@ -116,21 +175,35 @@ export function HistorialCrecimiento({ historial }) {
                       </Dialog.Description>
                     </div>
                     <Dialog.Close className="historial-visor__cerrar demo-pulsable" aria-label="Cerrar animación">
-                      <span aria-hidden="true">×</span>
+                      <IconoCerrar />
                     </Dialog.Close>
                   </header>
                   <figure className="historial-visor__figura historial-crecimiento__figura">
-                    <Image
-                      key={foto.id}
-                      src={foto.url}
-                      alt={`Foto del cultivo en el ${textoDiaCultivo(foto.dia).toLowerCase()}`}
-                      width={foto.ancho}
-                      height={foto.alto}
-                      unoptimized
-                      priority
-                      draggable={false}
-                      className="historial-visor__imagen"
-                    />
+                    <div className="historial-crecimiento__escenario">
+                      {fotos.map((item, posicion) => {
+                        if (!item.url) return null;
+                        const activa = posicion === indice;
+                        return (
+                          <Image
+                            key={item.id}
+                            src={item.url}
+                            alt={
+                              activa
+                                ? `Foto del cultivo en el ${textoDiaCultivo(item.dia).toLowerCase()}`
+                                : ""
+                            }
+                            fill
+                            unoptimized
+                            loading="eager"
+                            draggable={false}
+                            aria-hidden={!activa}
+                            className={`historial-visor__imagen historial-crecimiento__imagen${
+                              activa ? " historial-crecimiento__imagen--activa" : ""
+                            }`}
+                          />
+                        );
+                      })}
+                    </div>
                     <figcaption className="historial-crecimiento__pie" aria-live="polite">
                       <span className="historial-crecimiento__dia">{textoDiaCultivo(foto.dia)}</span>
                       <span className="historial-crecimiento__fecha">{formatearFecha(foto.fecha)}</span>

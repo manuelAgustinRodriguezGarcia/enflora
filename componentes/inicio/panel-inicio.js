@@ -2,23 +2,24 @@ import Link from "next/link";
 import { ArrowUpDown, Images } from "lucide-react";
 import { IconoNavegacion } from "@/componentes/icono-navegacion";
 import { IconoPreferencia } from "@/componentes/icono-preferencia";
-import { IndicadorEtapa } from "@/componentes/indicador-etapa";
+import { EtapaInicio } from "@/componentes/inicio/etapa-inicio";
 import { ResumenClimaInicio } from "@/componentes/clima/resumen-inicio";
 import { InvitacionFeedback } from "@/componentes/invitacion-feedback";
 import { BotonReporteProblema } from "@/componentes/problemas/boton-reporte-problema";
 import { ModalPromocional } from "@/componentes/promociones/modal-promocional";
 import { PromocionInicio } from "@/componentes/promociones/promocion-inicio";
 import { AvisoInstalacion } from "@/componentes/inicio/aviso-instalacion";
+import { PrimerosPasos } from "@/componentes/inicio/primeros-pasos";
 import { ACCIONES_CULTIVO, hrefAccionCultivo } from "@/lib/inicio/resumen";
 
 function textoDia(dia) {
   if (dia === null || dia === undefined) return "Sin día de inicio";
-  return `Día ${dia}`;
+  return `Día ${Math.max(0, Number(dia))}`;
 }
 
-function Seccion({ id, titulo, enlace, children }) {
+function Seccion({ id, titulo, enlace, className = "", children }) {
   return (
-    <section className="inicio__seccion" aria-labelledby={id}>
+    <section className={className ? `inicio__seccion ${className}` : "inicio__seccion"} aria-labelledby={id}>
       <div className="inicio__seccion-cabecera">
         <h2 id={id}>{titulo}</h2>
         {enlace ? (
@@ -93,9 +94,8 @@ function EtapasUnidad({ unidad }) {
   if (unidad.uniforme) {
     return (
       <span className="inicio__etapas">
-        <IndicadorEtapa
+        <EtapaInicio
           etapa={unidad.etapaCodigo}
-          tamano="compacto"
           conteo={unidad.plantasActivas}
           dias={Number.isFinite(unidad.diaUnico) ? [unidad.diaUnico] : []}
         />
@@ -107,7 +107,7 @@ function EtapasUnidad({ unidad }) {
     <span className="inicio__etapas inicio__etapas--filas">
       {unidad.etapasConPlantas.map((item) => (
         <span key={item.etapa || "sin-etapa"} className="inicio__etapa-fila">
-          <IndicadorEtapa etapa={item.etapa} tamano="compacto" conteo={item.cantidad} dias={item.dias} />
+          <EtapaInicio etapa={item.etapa} conteo={item.cantidad} dias={item.dias} />
         </span>
       ))}
     </span>
@@ -196,8 +196,10 @@ function FotosInicio({ fotos }) {
         ))}
         <li>
           <Link className="inicio__fotos-galeria" href="/galeria">
-            <Images strokeWidth={1.75} aria-hidden="true" />
-            <span>Galería de Flora</span>
+            <span className="inicio__fotos-galeria-icono">
+              <Images strokeWidth={1.75} aria-hidden="true" />
+            </span>
+            <span className="inicio__fotos-galeria-texto">Ver galería</span>
           </Link>
         </li>
       </ul>
@@ -205,7 +207,14 @@ function FotosInicio({ fotos }) {
   );
 }
 
-export function PanelInicio({ panel, saludo = "Inicio", clima = null, fotos = [], promociones = null }) {
+export function PanelInicio({
+  panel,
+  saludo = "Inicio",
+  clima = null,
+  fotos = [],
+  promociones = null,
+  primerosPasos = null,
+}) {
   const cultivos = panel.cultivos;
 
   return (
@@ -220,33 +229,46 @@ export function PanelInicio({ panel, saludo = "Inicio", clima = null, fotos = []
         </h1>
       </header>
 
-      <PromocionInicio campañas={promociones?.banners || []} sutil={promociones?.sutil === true} />
-      <ModalPromocional promocion={promociones?.modal || null} />
-      <ResumenClimaInicio clima={clima} />
+      <div className="inicio__apoyo">
+        <PrimerosPasos datos={primerosPasos} />
+        <PromocionInicio
+          campañas={(promociones?.banners || []).filter((campaña) => !campaña?.bannerUrl)}
+          sutil={promociones?.sutil === true}
+        />
+        <ResumenClimaInicio clima={clima} />
+      </div>
 
-      <Seccion id="inicio-cultivos" titulo="Tus cultivos">
-        {cultivos.estado === "error" ? <Aviso error>No se pudieron cargar los cultivos.</Aviso> : null}
-        {cultivos.estado === "vacio" ? (
-          <div className="inicio__vacio-accion">
-            <Link className="inicio__crear" href="/cultivos/nuevo" data-tour="guia-crear-cultivo">
-              Creá tu cultivo
-            </Link>
-          </div>
-        ) : null}
-        {cultivos.estado === "listo" ? (
-          <>
-            {cultivos.avisoEtapas ? <Aviso>{cultivos.avisoEtapas}</Aviso> : null}
-            <ul className="inicio__lista">
-              {cultivos.unidades.map((unidad) => (
-                <TarjetaUnidad key={unidad.id} unidad={unidad} />
-              ))}
-            </ul>
-          </>
-        ) : null}
-      </Seccion>
+      <div className="inicio__principal">
+        <Seccion id="inicio-cultivos" titulo="Tus cultivos" className="inicio__seccion--cultivos">
+          {cultivos.estado === "error" ? <Aviso error>No se pudieron cargar los cultivos.</Aviso> : null}
+          {cultivos.estado === "vacio" ? (
+            <div className="inicio__vacio-cultivos">
+              <span className="inicio__vacio-cultivos-icono">
+                <IconoNavegacion clave="cultivos" />
+              </span>
+              <p>No tenés ningún cultivo activo.</p>
+              <Link className="inicio__crear" href="/cultivos/nuevo">
+                Creá tu cultivo
+              </Link>
+            </div>
+          ) : null}
+          {cultivos.estado === "listo" ? (
+            <>
+              {cultivos.avisoEtapas ? <Aviso>{cultivos.avisoEtapas}</Aviso> : null}
+              <ul className="inicio__lista">
+                {cultivos.unidades.map((unidad) => (
+                  <TarjetaUnidad key={unidad.id} unidad={unidad} />
+                ))}
+              </ul>
+            </>
+          ) : null}
+        </Seccion>
 
-      <FotosInicio fotos={fotos} />
+        <FotosInicio fotos={fotos} />
+      </div>
+
       <InvitacionFeedback />
+      <ModalPromocional promocion={promociones?.modal || null} />
     </div>
   );
 }

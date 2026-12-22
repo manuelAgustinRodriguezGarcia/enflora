@@ -41,7 +41,7 @@ export default async function PaginaNuevaUnidad({ params }) {
 
   return (
     <TransicionVista>
-    <section className="espacio">
+    <section className="espacio espacio--formulario">
       <EnlaceVolver href={`/cultivos/${espacio.id}`} etiqueta="Volver al espacio" />
       <h1>Agregar unidad</h1>
       <p>

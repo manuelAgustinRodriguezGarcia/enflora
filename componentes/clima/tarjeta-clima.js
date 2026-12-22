@@ -2,6 +2,7 @@ import Link from "next/link";
 import { CloudRain, Droplet, Wind } from "lucide-react";
 import { IconoClima } from "@/componentes/clima/icono-clima";
 import { IconoChevron } from "@/componentes/iconos-ui";
+import { TextoConMarca } from "@/componentes/marca-enflora";
 import { iconoPronostico } from "@/lib/clima/iconos";
 import { temaClima } from "@/lib/clima/tema";
 import {
@@ -84,7 +85,11 @@ export function TarjetaClima({
           </dd>
         </div>
       </dl>
-      {avisoEnflora ? <span className="clima-mini__aviso">{avisoEnflora}</span> : null}
+      {avisoEnflora ? (
+        <span className="clima-mini__aviso">
+          <TextoConMarca texto={avisoEnflora} />
+        </span>
+      ) : null}
       {avisoOficial ? <span className="clima-mini__aviso clima-mini__aviso--oficial">{avisoOficial}</span> : null}
     </>
   );

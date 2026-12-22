@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { tokenDePieza } from "@/lib/publicidad/medicion";
 
 const CLAVE = "enflora-publicidad-token";
 
@@ -18,18 +19,22 @@ function tokenSesion() {
   }
 }
 
-function registrar(campanaId, tipo, token) {
+function registrar(campanaId, tipo, token, piezaId) {
   if (!campanaId || !token) return;
+  const cuerpo = { campana: campanaId, tipo, token };
+  if (piezaId) cuerpo.pieza = piezaId;
   fetch("/api/publicidad/evento", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ campana: campanaId, tipo, token }),
+    body: JSON.stringify(cuerpo),
     keepalive: true,
   }).catch(() => {});
 }
 
-export function medirCampana(campanaId, tipo) {
-  registrar(campanaId, tipo, tokenSesion());
+export function medirCampana(campanaId, tipo, piezaId = "") {
+  const base = tokenSesion();
+  const pieza = String(piezaId || "").toLowerCase();
+  registrar(campanaId, tipo, tokenDePieza(base, pieza), pieza);
 }
 
 export function RegistroImpresion({ campanaId }) {
@@ -39,10 +44,11 @@ export function RegistroImpresion({ campanaId }) {
   return null;
 }
 
-export function EnlaceBanner({ href, campanaId, children, externo = true, className = "banner-publicitario__enlace" }) {
+export function EnlaceBanner({ href, campanaId, piezaId = "", children, externo = true, className = "banner-publicitario__enlace", medirAlMontar = true }) {
   useEffect(() => {
-    medirCampana(campanaId, "impresion");
-  }, [campanaId]);
+    if (!medirAlMontar) return;
+    medirCampana(campanaId, "impresion", piezaId);
+  }, [campanaId, medirAlMontar, piezaId]);
 
   return (
     <a
@@ -50,7 +56,7 @@ export function EnlaceBanner({ href, campanaId, children, externo = true, classN
       href={href}
       target={externo ? "_blank" : undefined}
       rel={externo ? "noopener noreferrer sponsored" : undefined}
-      onClick={() => medirCampana(campanaId, "clic")}
+      onClick={() => medirCampana(campanaId, "clic", piezaId)}
     >
       {children}
     </a>

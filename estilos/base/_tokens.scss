@@ -82,6 +82,11 @@
 
   /* Gutter horizontal del chat de Flora en mobile: .pagina va en 0 y lista/compositor usan 0.75rem. */
   --app-padding-inline: 0.75rem;
+  --bp-tablet: 48rem;
+  --bp-desktop: 64rem;
+  --bp-desktop-amplio: 90rem;
+  --sidebar-ancho: 15.25rem;
+  --sidebar-ancho-amplio: 16.25rem;
   --touch-min: 2.75rem;
   --radius-control: 0.5rem;
   --radius-card: 0.625rem;

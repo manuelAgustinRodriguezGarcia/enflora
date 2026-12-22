@@ -2,13 +2,17 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from "motion/react";
 import { X } from "lucide-react";
+import { BannerMenuMas } from "@/componentes/banner-menu-mas";
 import { CerrarSesion } from "@/componentes/cerrar-sesion";
 import { IconoNavegacion } from "@/componentes/icono-navegacion";
+import { PerfilMenuMas, precargarPerfilMenuMas } from "@/componentes/perfil-menu-mas";
 import { toque, transicionRapida, transicionToque } from "@/lib/animaciones";
 import { DESTINOS_MAS, DESTINOS_NAVEGACION, destinoActivo, esRutaApp } from "@/lib/navegacion";
+import { decidirReservaMenu, guardarReservaMenu, menuMasVisibleEnPantalla, precargarImagenMenu } from "@/lib/publicidad/menu";
+import { superficiePermitePublicidad } from "@/lib/promociones";
 
 const Enlace = motion.create(Link);
 const CURVA_PANEL = [0.22, 1, 0.36, 1];
@@ -18,14 +22,33 @@ export function BottomNav({ oculto = false }) {
   const reducido = useReducedMotion();
   const [destinoPendiente, setDestinoPendiente] = useState(null);
   const [masAbierto, setMasAbierto] = useState(false);
+  const [avisoMenu, setAvisoMenu] = useState(null);
+  const [avisoSutil, setAvisoSutil] = useState(false);
+  const [rutaVista, setRutaVista] = useState(ruta);
   const panelId = useId();
   const masRef = useRef(null);
   const panelRef = useRef(null);
+  const reservaMenu = useRef(null);
+  const pedidoMenu = useRef(0);
+  const rutaMenu = useRef(ruta);
+  const cargaMenu = useRef(null);
+  const avisoListo = useRef(null);
+  const masAbiertoRef = useRef(false);
+  const omitirAvisoTarde = useRef(false);
 
-  useEffect(() => {
+  if (ruta !== rutaVista) {
+    setRutaVista(ruta);
     setDestinoPendiente(null);
     setMasAbierto(false);
-  }, [ruta]);
+    setAvisoMenu(null);
+    setAvisoSutil(false);
+  }
+
+  useEffect(() => {
+    if (!destinoPendiente) return undefined;
+    const id = window.setTimeout(() => setDestinoPendiente(null), 1000);
+    return () => window.clearTimeout(id);
+  }, [destinoPendiente]);
 
   useEffect(() => {
     if (!masAbierto) return undefined;
@@ -40,6 +63,8 @@ export function BottomNav({ oculto = false }) {
     const enfocar = (evento) => {
       if (evento.key === "Escape") {
         evento.preventDefault();
+        omitirAvisoTarde.current = false;
+        masAbiertoRef.current = false;
         setMasAbierto(false);
         masRef.current?.focus();
         return;
@@ -65,6 +90,113 @@ export function BottomNav({ oculto = false }) {
     };
   }, [masAbierto]);
 
+  const aplicarAvisoMenu = useCallback((superficie, anuncio, sutil) => {
+    if (rutaMenu.current !== superficie) return;
+    avisoListo.current = { superficie, anuncio: anuncio || null, sutil: sutil === true };
+    if (masAbiertoRef.current && omitirAvisoTarde.current) return;
+    setAvisoMenu(anuncio || null);
+    setAvisoSutil(sutil === true);
+  }, []);
+
+  const asegurarAvisoMenu = useCallback((superficie) => {
+    if (!superficiePermitePublicidad(superficie)) {
+      aplicarAvisoMenu(superficie, null, false);
+      return Promise.resolve();
+    }
+    const listo = avisoListo.current;
+    if (listo?.superficie === superficie) {
+      aplicarAvisoMenu(superficie, listo.anuncio, listo.sutil);
+      return Promise.resolve();
+    }
+    if (cargaMenu.current?.superficie === superficie && cargaMenu.current.promesa) {
+      return cargaMenu.current.promesa;
+    }
+
+    const decision = decidirReservaMenu(reservaMenu.current, { superficie, ahora: Date.now() });
+    const pedido = pedidoMenu.current + 1;
+    pedidoMenu.current = pedido;
+    const promesa = (async () => {
+      let anuncio = decision.usar ? decision.anuncio : null;
+      let sutil = decision.usar ? decision.sutil : false;
+      if (!decision.usar) {
+        try {
+          const respuesta = await fetch("/api/publicidad/menu", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ superficie }),
+          });
+          const cuerpo = respuesta.ok ? await respuesta.json() : null;
+          if (pedido !== pedidoMenu.current || !cuerpo || cuerpo.ok !== true) return;
+          anuncio = cuerpo.anuncio || null;
+          sutil = cuerpo.sutil === true;
+          reservaMenu.current = guardarReservaMenu({ superficie, anuncio, sutil, ahora: Date.now() });
+        } catch {
+          return;
+        }
+      }
+      if (anuncio?.bannerUrl) {
+        const cargo = await precargarImagenMenu(anuncio.bannerUrl);
+        if (pedido !== pedidoMenu.current) return;
+        if (!cargo) anuncio = null;
+      }
+      if (pedido !== pedidoMenu.current) return;
+      aplicarAvisoMenu(superficie, anuncio, sutil);
+      if (cargaMenu.current?.superficie === superficie) cargaMenu.current.listo = true;
+    })();
+    cargaMenu.current = { superficie, promesa, listo: false };
+    return promesa;
+  }, [aplicarAvisoMenu]);
+
+  useEffect(() => {
+    masAbiertoRef.current = masAbierto;
+  }, [masAbierto]);
+
+  useEffect(() => {
+    rutaMenu.current = ruta;
+    omitirAvisoTarde.current = false;
+    if (!esRutaApp(ruta)) {
+      reservaMenu.current = null;
+      avisoListo.current = null;
+      cargaMenu.current = null;
+      return undefined;
+    }
+    if (oculto) return undefined;
+    const pedirSiVisible = () => {
+      if (!menuMasVisibleEnPantalla()) return;
+      precargarPerfilMenuMas();
+      if (avisoListo.current?.superficie !== rutaMenu.current) avisoListo.current = null;
+      asegurarAvisoMenu(rutaMenu.current || "");
+    };
+    pedirSiVisible();
+    const medio = window.matchMedia("(min-width: 64rem)");
+    medio.addEventListener("change", pedirSiVisible);
+    return () => medio.removeEventListener("change", pedirSiVisible);
+  }, [ruta, oculto, asegurarAvisoMenu]);
+
+  function alternarMenu() {
+    if (masAbierto) {
+      omitirAvisoTarde.current = false;
+      masAbiertoRef.current = false;
+      setMasAbierto(false);
+      return;
+    }
+    const superficie = ruta || "";
+    if (!menuMasVisibleEnPantalla()) return;
+    const listo = avisoListo.current;
+    const preparado = listo?.superficie === superficie;
+    omitirAvisoTarde.current = !preparado;
+    masAbiertoRef.current = true;
+    if (preparado) {
+      setAvisoMenu(listo.anuncio);
+      setAvisoSutil(listo.sutil);
+    } else {
+      setAvisoMenu(null);
+      setAvisoSutil(false);
+    }
+    setMasAbierto(true);
+    asegurarAvisoMenu(superficie);
+  }
+
   if (oculto || !esRutaApp(ruta)) return null;
 
   const masActivo = DESTINOS_MAS.some((destino) => destinoActivo(ruta, destino));
@@ -82,7 +214,11 @@ export function BottomNav({ oculto = false }) {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={transicionPanel}
-              onClick={() => setMasAbierto(false)}
+              onClick={() => {
+                omitirAvisoTarde.current = false;
+                masAbiertoRef.current = false;
+                setMasAbierto(false);
+              }}
             />
           ) : null}
         </AnimatePresence>
@@ -108,6 +244,8 @@ export function BottomNav({ oculto = false }) {
                   data-cerrar-mas=""
                   aria-label="Cerrar"
                   onClick={() => {
+                    omitirAvisoTarde.current = false;
+                    masAbiertoRef.current = false;
                     setMasAbierto(false);
                     masRef.current?.focus();
                   }}
@@ -115,6 +253,7 @@ export function BottomNav({ oculto = false }) {
                   <X size={18} strokeWidth={2.25} aria-hidden="true" />
                 </button>
               </div>
+              <BannerMenuMas anuncio={avisoMenu} sutil={avisoSutil} />
               <ul className="bottom-nav__grilla">
                 {DESTINOS_MAS.map((destino) => {
                   const activo = destinoActivo(ruta, destino);
@@ -126,7 +265,11 @@ export function BottomNav({ oculto = false }) {
                         aria-current={activo ? "page" : undefined}
                         whileTap={toque}
                         transition={transicionToque}
-                        onClick={() => setMasAbierto(false)}
+                        onClick={() => {
+                          omitirAvisoTarde.current = false;
+                          masAbiertoRef.current = false;
+                          setMasAbierto(false);
+                        }}
                       >
                         <IconoNavegacion clave={destino.clave} />
                         <span>{destino.etiqueta}</span>
@@ -135,6 +278,13 @@ export function BottomNav({ oculto = false }) {
                   );
                 })}
               </ul>
+              <PerfilMenuMas
+                onIr={() => {
+                  omitirAvisoTarde.current = false;
+                  masAbiertoRef.current = false;
+                  setMasAbierto(false);
+                }}
+              />
               <CerrarSesion className="bottom-nav__salir" />
             </motion.div>
           ) : null}
@@ -164,7 +314,6 @@ export function BottomNav({ oculto = false }) {
                     href={destino.href}
                     className={clases}
                     aria-current={activo ? "page" : undefined}
-                    data-tour={destino.clave === "flora" ? "guia-flora-nav" : undefined}
                     onPointerDown={() => {
                       if (!activo) setDestinoPendiente(destino.clave);
                     }}
@@ -203,7 +352,10 @@ export function BottomNav({ oculto = false }) {
                 aria-controls={panelId}
                 aria-haspopup="dialog"
                 aria-current={masActivo ? "page" : undefined}
-                onClick={() => setMasAbierto((abierto) => !abierto)}
+                onPointerDown={() => {
+                  if (!masAbierto && menuMasVisibleEnPantalla()) asegurarAvisoMenu(ruta || "");
+                }}
+                onClick={alternarMenu}
                 whileTap={toque}
                 whileFocus={{ scale: 1.02 }}
                 transition={transicionToque}

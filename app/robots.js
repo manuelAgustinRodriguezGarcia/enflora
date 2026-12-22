@@ -12,6 +12,8 @@ export default function robots() {
         "/perfil",
         "/onboarding",
         "/api/",
+        "/compartir",
+        "/compartir/",
       ],
     },
     sitemap: "https://enflora.com.ar/sitemap.xml",

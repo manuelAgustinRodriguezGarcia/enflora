@@ -12,7 +12,7 @@ import { OpcionesEtapa } from "@/componentes/opciones-etapa";
 import { SelectorFecha } from "@/componentes/selector-fecha";
 import { useDemo } from "@/componentes/demo/proveedor-demo";
 import { transicionRapida } from "@/lib/animaciones";
-import { ETAPAS, etiquetaEtapa, fechaHoy } from "@/lib/etapas";
+import { ETAPAS, datosEtapaActual, etapasParaCambio, etiquetaEtapa, fechaHoy } from "@/lib/etapas";
 
 export function EtapaProgresoDemo({ planta, dia = null, inicio = "" }) {
   const { cambiarEtapa } = useDemo();
@@ -22,7 +22,7 @@ export function EtapaProgresoDemo({ planta, dia = null, inicio = "" }) {
   const [abierto, setAbierto] = useState(false);
   const [error, setError] = useState("");
   const [paso, setPaso] = useState(null);
-  const mostrarPie = dia !== null || Boolean(inicio);
+  const mostrarPie = planta.etapa !== "finalizado" && (dia !== null || Boolean(inicio));
   const modal = paso ?? (puedeAvanzar ? { actual: planta.etapa, siguiente } : null);
 
   function abrir() {
@@ -69,7 +69,7 @@ export function EtapaProgresoDemo({ planta, dia = null, inicio = "" }) {
       {mostrarPie ? (
         <div className="etapa-progreso__pie">
           {inicio ? <p className="etapa-progreso__inicio">Inicio: {inicio}</p> : <span />}
-          {dia === null ? null : <p className="etapa-progreso__dia">Día {dia}</p>}
+          {dia === null ? null : <p className="etapa-progreso__dia">Día {Math.max(0, dia)}</p>}
         </div>
       ) : null}
       {modal ? (
@@ -103,9 +103,10 @@ export function CambiarEtapaDemo({ planta, children }) {
   const reducido = useReducedMotion();
   const [abierto, setAbierto] = useState(false);
   const [fecha, setFecha] = useState(fechaHoy);
-  const [etapa, setEtapa] = useState("");
+  const [etapa, setEtapa] = useState(planta.etapa);
   const [error, setError] = useState("");
   const [aviso, setAviso] = useState("");
+  const fechaInicioEtapa = datosEtapaActual(planta.etapa, planta.historial || [], fechaHoy()).inicio;
 
   function guardar(evento) {
     evento.preventDefault();
@@ -117,7 +118,6 @@ export function CambiarEtapaDemo({ planta, children }) {
     }
     setAviso(`La planta pasó a ${etiquetaEtapa(etapa)}.`);
     setError("");
-    setEtapa("");
     setAbierto(false);
   }
 
@@ -153,10 +153,23 @@ export function CambiarEtapaDemo({ planta, children }) {
         <form className="formulario cambiar-etapa" onSubmit={guardar}>
           {error ? <p className="formulario__error">{error}</p> : null}
           <div className="cambiar-etapa__panel">
-            <OpcionesEtapa nombre="etapa" valor={etapa} onChange={setEtapa} plegable />
-            <SelectorFecha etiqueta="Fecha de inicio" nombre="fecha_inicio" valor={fecha} onChange={setFecha} />
+            <OpcionesEtapa
+              nombre="etapa"
+              valor={etapa}
+              onChange={setEtapa}
+              etapas={etapasParaCambio(planta.etapa)}
+              plegable
+            />
+            <SelectorFecha
+              etiqueta="Fecha de inicio"
+              nombre="fecha_inicio"
+              valor={fecha}
+              onChange={setFecha}
+              fechaMinima={fechaInicioEtapa}
+              fechaMaxima={fechaHoy()}
+            />
           </div>
-          <Boton type="submit" disabled={!etapa}>
+          <Boton type="submit" disabled={!etapa || etapa === planta.etapa}>
             Guardar
           </Boton>
         </form>

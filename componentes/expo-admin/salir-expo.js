@@ -25,18 +25,15 @@ export function SalirExpo() {
 
   return (
     <>
-      <a
+      <button
+        type="button"
         className="expo-admin__marca"
-        href="/"
         aria-label="Cerrar sesión y volver al inicio"
         aria-haspopup="dialog"
-        onClick={(evento) => {
-          evento.preventDefault();
-          setAbierto(true);
-        }}
+        onClick={() => setAbierto(true)}
       >
         <img src="/logos/enflora-logo-apaisado.svg" alt="" width={1000} height={300} decoding="async" />
-      </a>
+      </button>
 
       <AlertDialog.Root open={abierto} onOpenChange={cambiar} actionsRef={acciones}>
         <AlertDialog.Portal>

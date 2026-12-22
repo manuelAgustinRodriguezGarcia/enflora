@@ -51,7 +51,7 @@ create index unidades_cultivo_espacio_id_idx on public.unidades_cultivo (espacio
 create index plantas_unidad_cultivo_id_idx on public.plantas (unidad_cultivo_id);
 create unique index plantas_unidad_numero_idx
 on public.plantas (unidad_cultivo_id, numero)
-where numero is not null;
+where numero is not null and estado is distinct from 'finalizada';
 
 alter table public.espacios enable row level security;
 alter table public.unidades_cultivo enable row level security;

@@ -5,18 +5,14 @@ import { IndicadorEtapa } from "@/componentes/indicador-etapa";
 import { ListaEntrada } from "@/componentes/lista-entrada";
 import { Selector } from "@/componentes/selector";
 import { etiquetaEtapaHistorial } from "@/lib/demo/historial/historial-demo";
-import { esEtapa, formatearFecha, textoDias } from "@/lib/etapas";
-
-function periodo(etapa) {
-  const inicio = formatearFecha(etapa.fechaInicio);
-  if (!etapa.fechaFin) return `Desde ${inicio}`;
-  return `${inicio} → ${formatearFecha(etapa.fechaFin)}`;
-}
+import { esEtapa, esEtapaFinalizado, textosTarjetaHistorialEtapa } from "@/lib/etapas";
 
 function rangoDias(etapa) {
-  if (etapa.diaInicio === null) return "";
-  if (etapa.diaFin === null) return `Desde el día ${etapa.diaInicio}`;
-  return `Días ${etapa.diaInicio} a ${etapa.diaFin}`;
+  if (esEtapaFinalizado(etapa.etapa)) return "";
+  if (etapa.diaInicio === null || etapa.diaInicio === undefined) return "";
+  const inicio = Math.max(0, Number(etapa.diaInicio));
+  if (etapa.diaFin === null) return `Desde el día ${inicio}`;
+  return `Días ${inicio} a ${Math.max(0, Number(etapa.diaFin))}`;
 }
 
 export function HistorialEtapas({ historial }) {
@@ -55,16 +51,21 @@ export function HistorialEtapas({ historial }) {
             etapa.nombreOrigen && etapa.nombreOrigen !== etiquetaEtapaHistorial(etapa.etapa)
               ? `Registrada como «${etapa.nombreOrigen}»`
               : "";
+          const textos = textosTarjetaHistorialEtapa({
+            etapa: etapa.etapa,
+            fechaInicio: etapa.fechaInicio,
+            fechaFin: etapa.fechaFin,
+            duracion: etapa.duracion,
+            actual: Boolean(etapa.actual) && !esEtapaFinalizado(etapa.etapa),
+          });
+          const detalle = [rangoDias(etapa), origen].filter(Boolean).join(" · ");
           return (
             <li className={clase} key={etapa.id}>
               <IndicadorEtapa etapa={etapa.etapa} tamano="compacto" />
               <div className="tarjeta__historial-derecha">
-                <span className="tarjeta__dias">
-                  {textoDias(etapa.duracion)}
-                  {etapa.actual ? " y contando" : ""}
-                </span>
-                <span className="tarjeta__meta">{periodo(etapa)}</span>
-                <span className="tarjeta__meta">{[rangoDias(etapa), origen].filter(Boolean).join(" · ")}</span>
+                <span className="tarjeta__dias">{textos.principal}</span>
+                {textos.periodo ? <span className="tarjeta__meta">{textos.periodo}</span> : null}
+                {detalle ? <span className="tarjeta__meta">{detalle}</span> : null}
               </div>
             </li>
           );

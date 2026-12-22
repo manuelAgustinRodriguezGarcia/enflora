@@ -311,7 +311,7 @@ export function SeccionRegalo() {
                 </ul>
               </div>
               <Link className="landing__accion landing__accion--acento regalo__cta" href={HREF_REGISTRO}>
-                Crear mi cuenta ya!
+                ¡Crear mi cuenta ya!
               </Link>
             </motion.div>
           )}

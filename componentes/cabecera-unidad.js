@@ -9,6 +9,7 @@ import { EditorPortadaUnidad } from "@/componentes/editor-portada-unidad";
 import { EliminarUnidad } from "@/componentes/eliminar-unidad";
 import { FormularioUnidad } from "@/componentes/formulario-unidad";
 import { IconoLapiz } from "@/componentes/iconos-ui";
+import { PillProduccion } from "@/componentes/pill-produccion";
 import { PortadaUnidad } from "@/componentes/portada-unidad";
 import { PillPlantas } from "@/componentes/resumen-configuracion";
 import { transicionRapida, transicionVista } from "@/lib/animaciones";
@@ -25,6 +26,10 @@ export function CabeceraUnidad({
   portadaUrl = "",
   usuarioId,
   tienePortada = false,
+  finalizado = false,
+  produccionGramos = null,
+  permitirEliminar = true,
+  cierreId = "",
 }) {
   const [editando, setEditando] = useState(false);
   const [bloqueado, setBloqueado] = useState(false);
@@ -49,6 +54,7 @@ export function CabeceraUnidad({
                 {etiquetaTipoUnidad(unidad.tipo, unidad.tipo_personalizado)}
               </span>
               <PillPlantas cantidad={cantidadPlantas} mostrarCero />
+              {finalizado ? <PillProduccion gramos={produccionGramos} /> : null}
             </div>
             <div className="detalle-cabecera__acciones">
               <Boton
@@ -61,7 +67,7 @@ export function CabeceraUnidad({
               >
                 <IconoLapiz />
               </Boton>
-              <EliminarUnidad unidadId={unidad.id} espacioId={espacioId} />
+              {permitirEliminar ? <EliminarUnidad unidadId={unidad.id} espacioId={espacioId} /> : null}
             </div>
           </div>
         </div>
@@ -95,7 +101,6 @@ export function CabeceraUnidad({
                   <X strokeWidth={1.75} aria-hidden="true" />
                 </Dialog.Close>
               </div>
-              <FormularioUnidad unidad={unidad} espacioId={espacioId} tipoEspacio={tipoEspacio} />
               <EditorPortadaUnidad
                 unidadId={unidad.id}
                 espacioId={espacioId}
@@ -104,6 +109,12 @@ export function CabeceraUnidad({
                 tienePortada={tienePortada}
                 abierto={editando}
                 onBloqueado={setBloqueado}
+              />
+              <FormularioUnidad
+                unidad={unidad}
+                espacioId={espacioId}
+                tipoEspacio={tipoEspacio}
+                cierreId={cierreId}
               />
             </Dialog.Popup>
           </Dialog.Viewport>

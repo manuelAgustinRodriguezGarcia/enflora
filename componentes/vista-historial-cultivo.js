@@ -10,6 +10,7 @@ import { HistorialMetricas } from "@/componentes/demo/historial-metricas";
 import { HistorialResumen } from "@/componentes/demo/historial-resumen";
 import { HistorialTimelineApp } from "@/componentes/historial-timeline-app";
 import { Boton, EnlaceBoton } from "@/componentes/boton";
+import { IconoFiltro } from "@/componentes/iconos-ui";
 import { Selector } from "@/componentes/selector";
 import { SelectorFecha } from "@/componentes/selector-fecha";
 import { formatearFecha } from "@/lib/etapas";
@@ -67,6 +68,7 @@ export function VistaHistorialCultivo({
   etapas = [],
   etapasPorPlanta = null,
   mensajeFiltro = "",
+  registroDestinoId = "",
 }) {
   const router = useRouter();
   const [pendiente, iniciar] = useTransition();
@@ -116,7 +118,7 @@ export function VistaHistorialCultivo({
         resumen,
         portada,
         puntosMedicion: historialBase?.puntosMedicion || null,
-        fechaCorte: historialBase?.fechaCorte,
+        fechaCorte: historialBase?.fechaHoy || historialBase?.fechaCorte,
         diaReferenciaUnidad: historialBase?.cultivo?.diaReferenciaUnidad,
       }),
     [
@@ -131,6 +133,7 @@ export function VistaHistorialCultivo({
       resumen,
       portada,
       historialBase?.puntosMedicion,
+      historialBase?.fechaHoy,
       historialBase?.fechaCorte,
       historialBase?.cultivo?.diaReferenciaUnidad,
     ]
@@ -178,8 +181,8 @@ export function VistaHistorialCultivo({
           genetica: genetica === "todas" ? null : genetica,
           desde: desde || null,
           hasta: hasta || null,
-          contenidos: [...contenidos],
-          sinContenido: contenidos.size === 0,
+          contenidos: filtrosIniciales?.contenidos,
+          sinContenido: Boolean(filtrosIniciales?.sinContenido),
         })
       );
     });
@@ -198,6 +201,7 @@ export function VistaHistorialCultivo({
       filtrosIniciales?.sinContenido ||
       (filtrosIniciales?.contenidos && filtrosIniciales.contenidos.length < CONTENIDOS_HISTORIAL.length)
   );
+  const [filtrosAbiertos, setFiltrosAbiertos] = useState(hayFiltros);
 
   const cargarMas = useCallback(async () => {
     const cursorActual = cursorRef.current;
@@ -242,11 +246,22 @@ export function VistaHistorialCultivo({
     }
   }, [filtrosIniciales]);
 
+  useEffect(() => {
+    if (!registroDestinoId) return;
+    if (registros.some((item) => item.id === registroDestinoId)) return;
+    if (!hayMas || cargandoMas || errorMas) return;
+    cargarMas();
+  }, [registroDestinoId, registros, hayMas, cargandoMas, errorMas, cargarMas]);
+
   function alternarContenido(clave) {
     setContenidos((actual) => {
       const siguiente = new Set(actual);
-      if (siguiente.has(clave)) siguiente.delete(clave);
-      else siguiente.add(clave);
+      if (siguiente.has(clave)) {
+        if (siguiente.size === 1) return actual;
+        siguiente.delete(clave);
+      } else {
+        siguiente.add(clave);
+      }
       return siguiente;
     });
   }
@@ -270,8 +285,13 @@ export function VistaHistorialCultivo({
         onCargarMasDias={cargarMas}
         errorMas={errorMas}
         onReintentarMas={cargarMas}
+        registroDestinoId={registroDestinoId}
       >
-        <details className="historial__panel historial-vista-cultivo__filtros" defaultOpen={hayFiltros}>
+        <details
+          className="historial__panel historial-vista-cultivo__filtros"
+          open={filtrosAbiertos}
+          onToggle={(evento) => setFiltrosAbiertos(evento.currentTarget.open)}
+        >
           <summary>
             Filtros
             <span>{resumenFiltros(filtrosIniciales, plantasUnidad, geneticas)}</span>
@@ -304,21 +324,30 @@ export function VistaHistorialCultivo({
               <SelectorFecha id="historial-vista-desde" etiqueta="Desde" valor={desde} onChange={setDesde} />
               <SelectorFecha id="historial-vista-hasta" etiqueta="Hasta" valor={hasta} onChange={setHasta} />
             </div>
-            <div className="historial__contenidos" role="group" aria-label="Tipo de registro">
-              {CONTENIDOS_HISTORIAL.map((clave) => (
-                <button
-                  key={clave}
-                  type="button"
-                  className={`historial__contenido${contenidos.has(clave) ? " historial__contenido--activo" : ""}`}
-                  aria-pressed={contenidos.has(clave)}
-                  onClick={() => alternarContenido(clave)}
-                >
-                  {ETIQUETAS_CONTENIDO[clave]}
-                </button>
-              ))}
+            <div className="historial__contenidos-bloque">
+              <p className="historial__contenidos-etiqueta" id="historial-vista-tipo-registro">
+                Tipo de registro
+              </p>
+              <p className="historial__contenidos-ayuda">
+                Mostrá solo acciones, parámetros u observaciones. Tocá para activar o desactivar.
+              </p>
+              <div className="historial__contenidos" role="group" aria-labelledby="historial-vista-tipo-registro">
+                {CONTENIDOS_HISTORIAL.map((clave) => (
+                  <button
+                    key={clave}
+                    type="button"
+                    className={`historial__contenido${contenidos.has(clave) ? " historial__contenido--activo" : ""}`}
+                    aria-pressed={contenidos.has(clave)}
+                    onClick={() => alternarContenido(clave)}
+                  >
+                    {ETIQUETAS_CONTENIDO[clave]}
+                  </button>
+                ))}
+              </div>
             </div>
             <div className="historial__aplicar">
-              <Boton type="submit" variante="secundario" disabled={pendiente}>
+              <Boton type="submit" disabled={pendiente}>
+                <IconoFiltro />
                 {pendiente ? "Aplicando..." : "Aplicar filtros"}
               </Boton>
               {hayFiltros ? (
@@ -371,7 +400,7 @@ export function SelectorUnidadHistorial({ unidades, valor, onChange, pendiente }
         valor: unidad.id,
         etiqueta: unidad.espacioNombre ? `${unidad.nombre} · ${unidad.espacioNombre}` : unidad.nombre,
       }))}
-      disabled={pendiente}
+      deshabilitado={pendiente}
     />
   );
 }

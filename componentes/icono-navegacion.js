@@ -10,21 +10,20 @@ import {
   Images,
   House,
   PackageOpen,
-  Sparkles,
-  Sprout,
+  PlantPot,
   UserRound,
   Warehouse,
 } from "lucide-react";
 
 // Iconos de navegación y secciones. Lucide, trazo 1.75, color heredado.
+// Flora usa el isotipo de la marca, teñido con currentColor.
 const ICONOS = {
   espacios: Warehouse,
   inicio: House,
-  cultivos: Sprout,
+  cultivos: PlantPot,
   calendario: CalendarDays,
   historial: History,
   registro: ClipboardPen,
-  flora: Sparkles,
   perfil: UserRound,
   mas: Ellipsis,
   productos: PackageOpen,
@@ -36,6 +35,10 @@ const ICONOS = {
 };
 
 export function IconoNavegacion({ clave }) {
+  if (clave === "flora") {
+    return <span className="icono-navegacion icono-navegacion--flora" aria-hidden="true" />;
+  }
+
   const Icono = ICONOS[clave];
   if (!Icono) return null;
 

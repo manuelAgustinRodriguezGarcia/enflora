@@ -3,14 +3,16 @@
 import { useActionState, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Dialog } from "@base-ui/react/dialog";
-import { X } from "lucide-react";
+import { TriangleAlert, X } from "lucide-react";
 import { motion } from "motion/react";
 import { guardarTarea } from "@/app/calendario/acciones";
 import { Boton } from "@/componentes/boton";
 import { Selector } from "@/componentes/selector";
+import { SelectorFecha } from "@/componentes/selector-fecha";
+import { SelectorHora } from "@/componentes/selector-hora";
 import { TEXTOS_PUSH, useNotificacionesPush } from "@/componentes/usar-notificaciones-push";
 import { transicionRapida, transicionVista } from "@/lib/animaciones";
-import { hrefCalendario, notasVisibles, TIPOS_TAREA } from "@/lib/calendario/modelo";
+import { hrefCalendario, notasVisibles, TIPOS_TAREA, tipoTareaVisible } from "@/lib/calendario/modelo";
 
 const panelAbierto = { opacity: 1, y: 0, scale: 1 };
 const panelCerrado = { opacity: 0, y: 12, scale: 0.98 };
@@ -21,12 +23,10 @@ function valoresIniciales(espacios, filtros, tarea) {
       id: tarea.id,
       espacioId: tarea.espacioId,
       unidadId: tarea.unidadId,
-      tipo: tarea.tipo,
+      tipo: tipoTareaVisible(tarea.tipo),
       descripcion: notasVisibles(tarea),
       fecha: tarea.fecha,
       hora: tarea.hora,
-      plantaIds: tarea.plantaIds || [],
-      avisoPush: tarea.avisoPush !== false,
     };
   }
 
@@ -37,24 +37,15 @@ function valoresIniciales(espacios, filtros, tarea) {
     id: "",
     espacioId: espacio?.id || "",
     unidadId: unidad?.id || "",
-    tipo: "riego",
-    descripcion: "",
+    tipo: filtros.prueba ? "personalizada" : "riego",
+    descripcion: filtros.prueba ? "Recordatorio de prueba" : "",
     fecha: filtros.fecha || filtros.hoy || "",
-    hora: "09:00",
-    plantaIds: [],
-    avisoPush: true,
+    hora: filtros.hora || "09:00",
   };
 }
 
 function EstadoAviso({ push }) {
-  if (push.estado === "cargando") return null;
-  if (push.estado === "activado") {
-    return (
-      <p className="calendario__ayuda">
-        Aviso programado para esa hora. Puede llegar alrededor de un minuto después, cuando corre el proceso automático.
-      </p>
-    );
-  }
+  if (push.estado === "cargando" || push.estado === "activado") return null;
 
   const puedeActivar = push.estado === "desactivado" || push.estado === "disponible";
   const texto =
@@ -62,10 +53,16 @@ function EstadoAviso({ push }) {
     "Este teléfono no tiene los avisos de Enflora activados. Activalos para recibir el recordatorio.";
 
   return (
-    <div className="calendario__ayuda">
+    <div className="calendario__aviso-falta" role="status">
+      <TriangleAlert className="calendario__aviso-icono" strokeWidth={2} aria-hidden="true" />
       <p>{puedeActivar ? "Este teléfono no tiene los avisos de Enflora activados. Activalos para recibir el recordatorio." : texto}</p>
       {puedeActivar ? (
-        <Boton type="button" variante="ghost" disabled={push.ocupado} onClick={() => push.activar()}>
+        <Boton
+          type="button"
+          className="boton--ancho calendario__aviso-activar"
+          disabled={push.ocupado}
+          onClick={() => push.activar()}
+        >
           Activar avisos
         </Boton>
       ) : null}
@@ -80,8 +77,8 @@ export function FormularioTarea({ espacios, filtros, tarea = null, onCerrar = nu
   const [espacioId, setEspacioId] = useState(inicial.espacioId);
   const [unidadId, setUnidadId] = useState(inicial.unidadId);
   const [tipo, setTipo] = useState(inicial.tipo);
-  const [plantas, setPlantas] = useState(() => new Set(inicial.plantaIds));
-  const [aviso, setAviso] = useState(inicial.avisoPush);
+  const [fecha, setFecha] = useState(inicial.fecha);
+  const [hora, setHora] = useState(inicial.hora);
   const [abierto, setAbierto] = useState(true);
   const abiertoRef = useRef(true);
   const salio = useRef(false);
@@ -102,21 +99,6 @@ export function FormularioTarea({ espacios, filtros, tarea = null, onCerrar = nu
     const siguiente = espacios.find((item) => item.id === id);
     setEspacioId(id);
     setUnidadId(siguiente?.unidades[0]?.id || "");
-    setPlantas(new Set());
-  }
-
-  function cambiarUnidad(id) {
-    setUnidadId(id);
-    setPlantas(new Set());
-  }
-
-  function alternarPlanta(id) {
-    setPlantas((actual) => {
-      const siguiente = new Set(actual);
-      if (siguiente.has(id)) siguiente.delete(id);
-      else siguiente.add(id);
-      return siguiente;
-    });
   }
 
   function salir() {
@@ -185,6 +167,7 @@ export function FormularioTarea({ espacios, filtros, tarea = null, onCerrar = nu
       <input type="hidden" name="retorno_unidad" value={filtros.unidad} />
       <input type="hidden" name="retorno_estado" value={filtros.estado} />
       <input type="hidden" name="retorno_fecha" value={filtros.fecha} />
+      <input type="hidden" name="aviso_push" value="1" />
 
       <Selector
         id="tarea-espacio"
@@ -204,55 +187,41 @@ export function FormularioTarea({ espacios, filtros, tarea = null, onCerrar = nu
         requerido
         deshabilitado={!unidades.length}
         placeholder="Sin unidades"
-        onChange={cambiarUnidad}
+        onChange={setUnidadId}
         opciones={unidades.map((item) => ({ valor: item.id, etiqueta: item.nombre }))}
       />
 
-      <fieldset className="calendario__plantas">
-        <legend>Plantas</legend>
-        <p className="calendario__ayuda">Si no elegís ninguna, la tarea queda en toda la unidad.</p>
-        {(unidad?.plantas || []).length ? (
-          <ul>
-            {(unidad?.plantas || []).map((planta) => (
-              <li key={planta.id}>
-                <label>
-                  <input
-                    type="checkbox"
-                    name="planta_id"
-                    value={planta.id}
-                    checked={plantas.has(planta.id)}
-                    onChange={() => alternarPlanta(planta.id)}
-                  />
-                  <span>{planta.nombre}</span>
-                </label>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="calendario__ayuda">Esta unidad no tiene plantas activas.</p>
-        )}
-      </fieldset>
+      <Selector
+        id="tarea-tipo"
+        etiqueta="Tipo"
+        nombre="tipo"
+        valor={tipo}
+        requerido
+        onChange={setTipo}
+        opciones={TIPOS_TAREA.map((item) => ({ valor: item.valor, etiqueta: item.etiqueta }))}
+      />
 
-      <label className="formulario__campo">
-        <span>Tipo</span>
-        <select name="tipo" value={tipo} onChange={(evento) => setTipo(evento.target.value)}>
-          {TIPOS_TAREA.map((item) => (
-            <option key={item.valor} value={item.valor}>
-              {item.etiqueta}
-            </option>
-          ))}
-        </select>
-      </label>
+      {filtros.prueba ? (
+        <p className="calendario__ayuda">
+          La hora queda unos minutos más adelante. Guardá la tarea para crear el recordatorio. El aviso en el teléfono es aparte y no completa este paso.
+        </p>
+      ) : null}
 
       <div className="calendario__cuando-campos">
-        <label className="formulario__campo">
-          <span>Fecha</span>
-          <input type="date" name="fecha" defaultValue={inicial.fecha} required />
-        </label>
-        <label className="formulario__campo">
-          <span>Hora</span>
-          <input type="time" name="hora" defaultValue={inicial.hora} required />
-        </label>
+        <SelectorFecha
+          id="tarea-fecha"
+          etiqueta="Fecha"
+          nombre="fecha"
+          valor={fecha}
+          onChange={setFecha}
+        />
+        <SelectorHora
+          id="tarea-hora"
+          etiqueta="Hora"
+          nombre="hora"
+          valor={hora}
+          onChange={setHora}
+        />
       </div>
 
       <label className="formulario__campo">
@@ -267,11 +236,7 @@ export function FormularioTarea({ espacios, filtros, tarea = null, onCerrar = nu
         />
       </label>
 
-      <label className="calendario__aviso">
-        <input type="checkbox" name="aviso_push" value="1" checked={aviso} onChange={(evento) => setAviso(evento.target.checked)} />
-        <span>Quiero un recordatorio a esa hora</span>
-      </label>
-      {aviso ? <EstadoAviso push={push} /> : null}
+      <EstadoAviso push={push} />
 
       {estado?.error ? (
         <p className="formulario__error" role="alert">
@@ -279,7 +244,7 @@ export function FormularioTarea({ espacios, filtros, tarea = null, onCerrar = nu
         </p>
       ) : null}
 
-      <Boton type="submit" className="boton--ancho" disabled={pendiente || !unidad}>
+      <Boton type="submit" className="boton--ancho" disabled={pendiente || !unidad || !fecha || !hora}>
         {inicial.id ? "Guardar cambios" : "Crear tarea"}
       </Boton>
             </form>

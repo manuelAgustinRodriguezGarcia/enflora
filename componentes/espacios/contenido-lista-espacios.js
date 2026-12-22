@@ -11,7 +11,7 @@ export function ContenidoListaEspacios({ espacios, unidadesPorEspacio, plantasPo
     return (
       <div className="espacios__vacio">
         <p>Todavía no hay espacios de cultivo.</p>
-        <Link className="espacios__crear" href="/cultivos/nuevo" data-tour="guia-crear-cultivo">
+        <Link className="espacios__crear" href="/cultivos/nuevo">
           <IconoPlanta />
           Creá tu cultivo
         </Link>
@@ -20,7 +20,7 @@ export function ContenidoListaEspacios({ espacios, unidadesPorEspacio, plantasPo
   }
 
   return (
-    <ListaEntrada>
+    <ListaEntrada className="lista lista--espacios">
       {espacios.map((espacio) => {
         const cantidadUnidades = unidadesPorEspacio[espacio.id] || 0;
         return (

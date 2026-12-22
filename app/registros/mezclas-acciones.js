@@ -2,7 +2,13 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { esUuidMezcla, mensajeErrorMezcla, validarProducto, validarReceta } from "@/lib/mezclas/reglas";
+import {
+  esUuidMezcla,
+  mensajeErrorMezcla,
+  validarProducto,
+  validarReceta,
+  validarRenombreFabricante,
+} from "@/lib/mezclas/reglas";
 import { configuracionLista } from "@/lib/supabase/configuracion";
 import { crearClienteServidor, obtenerSesionRapida } from "@/lib/supabase/servidor";
 
@@ -59,6 +65,37 @@ export async function establecerProductoActivo(id, activo) {
     p_activo: Boolean(activo),
   });
   if (error) return { error: mensajeDe(error, "No se pudo actualizar el producto.") };
+  revalidarCatalogo();
+  return { ok: true };
+}
+
+export async function renombrarFabricanteProducto(actual, nuevo) {
+  const validado = validarRenombreFabricante(actual, nuevo);
+  if (validado.error) return { error: validado.error };
+
+  const acceso = await sesion();
+  if (acceso.error) return { error: acceso.error };
+
+  const { error } = await acceso.supabase.rpc("renombrar_fabricante_producto", {
+    p_actual: validado.actual,
+    p_nuevo: validado.nuevo,
+  });
+  if (error) return { error: mensajeDe(error, "No se pudo editar la marca.") };
+  revalidarCatalogo();
+  return { ok: true, fabricante: validado.nuevo };
+}
+
+export async function quitarFabricanteProducto(fabricante) {
+  const actual = String(fabricante || "").trim();
+  if (!actual) return { error: "No se encontró la marca." };
+
+  const acceso = await sesion();
+  if (acceso.error) return { error: acceso.error };
+
+  const { error } = await acceso.supabase.rpc("quitar_fabricante_producto", {
+    p_fabricante: actual,
+  });
+  if (error) return { error: mensajeDe(error, "No se pudo eliminar la marca.") };
   revalidarCatalogo();
   return { ok: true };
 }

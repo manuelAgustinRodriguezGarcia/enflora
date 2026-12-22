@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Camera, ImagePlus, LoaderCircle, Paperclip, X } from "lucide-react";
+import { Camera, ImagePlus, Images, LoaderCircle, Paperclip, X } from "lucide-react";
 import { ACEPTAR_FOTOS } from "@/lib/fotos";
 import { FLORA_CHAT_MAX_IMAGENES } from "@/lib/flora-imagen-chat";
 import { prepararImagenDispositivoParaFlora, liberarAdjuntoFlora } from "@/lib/flora-imagen-cliente";
@@ -151,16 +151,9 @@ export function MenuDeslizableAdjuntoFlora({
             }}
             disabled={disabled || preparando || lleno}
           >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/logos/enflora-isotipo-dark-green.svg"
-              alt=""
-              className="flora-adjunto__sheet-isotipo"
-              width={18}
-              height={18}
-            />
+            <Images strokeWidth={1.75} aria-hidden="true" />
             <span className="flora-adjunto__sheet-texto">
-              Galería de{" "}
+              Mi galería de{" "}
               <span className="flora-adjunto__marca-enflora">Enflora</span>
             </span>
           </button>

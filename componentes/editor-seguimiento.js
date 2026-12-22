@@ -75,6 +75,7 @@ export const EditorSeguimiento = forwardRef(function EditorSeguimiento(
   ref,
 ) {
   const formRef = useRef(null);
+  const avisoRef = useRef({ tipo: tipoInicial || "", opciones: opcionesIniciales, elegidas: null, onActualizado, onSucioChange });
   const [estado, accion, pendiente] = useActionState(guardarConfiguracionSeguimiento, null);
   const [estadoCrear, accionCrear, pendienteCrear] = useActionState(crearOpcionSeguimiento, null);
   const [estadoEditar, accionEditar, pendienteEditar] = useActionState(editarOpcionSeguimiento, null);
@@ -96,6 +97,27 @@ export const EditorSeguimiento = forwardRef(function EditorSeguimiento(
   const [errorQuitar, setErrorQuitar] = useState("");
   const [respaldoPersonalizado, setRespaldoPersonalizado] = useState(null);
   const [errorLocal, setErrorLocal] = useState("");
+  const guardadoRef = useRef({
+    tipo: tipoInicial || "",
+    acciones: acciones || [],
+    parametros: parametros || [],
+    opciones: opcionesIniciales || [],
+    editado: (() => {
+      if (!esPreset(tipoInicial)) return false;
+      const preset = presetDe(tipoInicial);
+      return !mismasClaves(preset.acciones, acciones) || !mismasClaves(preset.parametros, parametros);
+    })(),
+  });
+
+  function recordarGuardado(siguiente) {
+    guardadoRef.current = {
+      tipo: siguiente.tipo || "",
+      acciones: siguiente.acciones || [],
+      parametros: siguiente.parametros || [],
+      opciones: siguiente.opciones || [],
+      editado: false,
+    };
+  }
 
   useImperativeHandle(ref, () => ({
     async guardar() {
@@ -112,6 +134,12 @@ export const EditorSeguimiento = forwardRef(function EditorSeguimiento(
         if (resultado?.ok) {
           setElegidas({ acciones: resultado.acciones, parametros: resultado.parametros });
           setEditado(false);
+          recordarGuardado({
+            tipo: resultado.tipo || tipo,
+            acciones: resultado.acciones,
+            parametros: resultado.parametros,
+            opciones,
+          });
           onSucioChange?.(false);
           onActualizado?.({
             tipo: resultado.tipo || tipo,
@@ -132,18 +160,40 @@ export const EditorSeguimiento = forwardRef(function EditorSeguimiento(
         return false;
       }
     },
+    descartar() {
+      const guardado = guardadoRef.current;
+      setTipo(guardado.tipo);
+      setElegidas(seleccionInicial(guardado.tipo, guardado.acciones, guardado.parametros));
+      setOpciones(guardado.opciones);
+      setEditado(Boolean(guardado.editado));
+      setRespaldoPersonalizado(null);
+      setErrorLocal("");
+      onSucioChange?.(Boolean(guardado.editado));
+    },
   }));
 
   useEffect(() => {
+    avisoRef.current = { tipo, opciones, elegidas, onActualizado, onSucioChange };
+  });
+
+  useEffect(() => {
     if (!estado?.ok) return;
+    const actual = avisoRef.current;
     setElegidas({ acciones: estado.acciones, parametros: estado.parametros });
     setEditado(false);
-    onSucioChange?.(false);
-    onActualizado?.({
-      tipo: estado.tipo || tipo,
+    guardadoRef.current = {
+      tipo: estado.tipo || actual.tipo,
       acciones: estado.acciones,
       parametros: estado.parametros,
-      opciones,
+      opciones: actual.opciones,
+      editado: false,
+    };
+    actual.onSucioChange?.(false);
+    actual.onActualizado?.({
+      tipo: estado.tipo || actual.tipo,
+      acciones: estado.acciones,
+      parametros: estado.parametros,
+      opciones: actual.opciones,
     });
   }, [estado]);
 
@@ -153,39 +203,37 @@ export const EditorSeguimiento = forwardRef(function EditorSeguimiento(
 
   useEffect(() => {
     if (!estadoCrear?.ok || estadoCrear.marca !== marca || !estadoCrear.opcion) return;
-    setOpciones((lista) => {
-      if (lista.some((item) => item.id === estadoCrear.opcion.id)) return lista;
-      const siguiente = [...lista, estadoCrear.opcion];
-      onActualizado?.({
-        tipo,
-        acciones: elegidas.acciones,
-        parametros: elegidas.parametros,
-        opciones: siguiente,
-      });
-      return siguiente;
-    });
+    const actual = avisoRef.current;
+    if (actual.opciones.some((item) => item.id === estadoCrear.opcion.id)) return;
+    const siguiente = [...actual.opciones, estadoCrear.opcion];
+    setOpciones(siguiente);
     setBorrador(null);
     setEditado(true);
+    actual.onActualizado?.({
+      tipo: actual.tipo,
+      acciones: actual.elegidas.acciones,
+      parametros: actual.elegidas.parametros,
+      opciones: siguiente,
+    });
   }, [estadoCrear, marca]);
 
   useEffect(() => {
     if (!estadoEditar?.ok || estadoEditar.marca !== marca || !estadoEditar.opcion) return;
-    setOpciones((lista) => {
-      const siguiente = lista.map((item) =>
-        item.id === estadoEditar.opcion.id
-          ? { ...estadoEditar.opcion, prioritaria: item.prioritaria }
-          : item
-      );
-      onActualizado?.({
-        tipo,
-        acciones: elegidas.acciones,
-        parametros: elegidas.parametros,
-        opciones: siguiente,
-      });
-      return siguiente;
-    });
+    const actual = avisoRef.current;
+    const siguiente = actual.opciones.map((item) =>
+      item.id === estadoEditar.opcion.id
+        ? { ...estadoEditar.opcion, prioritaria: item.prioritaria }
+        : item
+    );
+    setOpciones(siguiente);
     setBorrador(null);
     setEditado(true);
+    actual.onActualizado?.({
+      tipo: actual.tipo,
+      acciones: actual.elegidas.acciones,
+      parametros: actual.elegidas.parametros,
+      opciones: siguiente,
+    });
   }, [estadoEditar, marca]);
 
   function capturarSeleccion() {
@@ -287,15 +335,14 @@ export const EditorSeguimiento = forwardRef(function EditorSeguimiento(
       setErrorQuitar(resultado.error);
       return;
     }
-    setOpciones((lista) => {
-      const siguiente = lista.filter((item) => item.id !== borrador.id);
-      onActualizado?.({
-        tipo,
-        acciones: elegidas.acciones,
-        parametros: elegidas.parametros,
-        opciones: siguiente,
-      });
-      return siguiente;
+    const actual = avisoRef.current;
+    const siguiente = actual.opciones.filter((item) => item.id !== borrador.id);
+    setOpciones(siguiente);
+    actual.onActualizado?.({
+      tipo: actual.tipo,
+      acciones: actual.elegidas.acciones,
+      parametros: actual.elegidas.parametros,
+      opciones: siguiente,
     });
     setBorrador(null);
     setEditado(true);

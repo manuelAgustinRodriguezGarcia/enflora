@@ -1,4 +1,5 @@
-import { AvisoAlmacenamiento, FormularioAlmacenamiento, MarcoAlmacenamiento, ResumenAlmacenamiento } from "@/componentes/admin/almacenamiento-marco";
+import { FormularioAlmacenamiento } from "@/componentes/admin/almacenamiento-filtros";
+import { AvisoAlmacenamiento, MarcoAlmacenamiento, ResumenAlmacenamiento } from "@/componentes/admin/almacenamiento-marco";
 import { leerResumenAlmacenamiento } from "@/lib/admin/almacenamiento";
 import { prepararConsultaAlmacenamiento } from "@/lib/admin/almacenamiento-reglas";
 import { credencialAlmacenamiento } from "./acceso";
@@ -21,7 +22,12 @@ export default async function PaginaAlmacenamiento({ searchParams }) {
     <MarcoAlmacenamiento
       titulo="Almacenamiento"
       intro="Ocupación real de los archivos en Supabase Storage. Sin fotografías, rutas ni descargas."
-      formulario={<FormularioAlmacenamiento consulta={consulta} />}
+      formulario={
+        <FormularioAlmacenamiento
+          key={`${consulta.periodo}:${consulta.desdeDia}:${consulta.hastaDia}`}
+          consulta={consulta}
+        />
+      }
       aviso={AvisoAlmacenamiento(resumen)}
     >
       {resumen.estado === "listo" ? <ResumenAlmacenamiento resumen={resumen.resumen} /> : null}

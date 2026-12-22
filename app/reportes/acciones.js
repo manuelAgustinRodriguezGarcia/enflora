@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { borrarArchivos, rutasDeFotos } from "@/lib/fotos-servidor";
 import { normalizarFotosNuevas, rutaPerteneceAUsuario } from "@/lib/fotos";
+import { idsPlantasEnCierre, plantasDeGeneracionVigente, unidadTieneCultivoActivo } from "@/lib/generaciones-cultivo";
 import { esUuid } from "@/lib/historial-registros";
 import {
   descripcionReporteValida,
@@ -80,6 +81,15 @@ export async function cargarContextoReporte() {
 
   const espaciosPorId = new Map((espacios.data || []).map((item) => [item.id, item]));
   const plantasPorUnidad = new Map();
+  const idsPlantas = (plantas.data || []).map((planta) => planta.id).filter(Boolean);
+  let idsCierre = new Set();
+  if (idsPlantas.length) {
+    const { data: vinculos } = await acceso.supabase
+      .from("cierre_cultivo_plantas")
+      .select("planta_id")
+      .in("planta_id", idsPlantas);
+    idsCierre = idsPlantasEnCierre(vinculos || []);
+  }
   for (const planta of plantas.data || []) {
     if (!planta?.unidad_cultivo_id) continue;
     const lista = plantasPorUnidad.get(planta.unidad_cultivo_id) || [];
@@ -91,6 +101,9 @@ export async function cargarContextoReporte() {
       estado: planta.estado || "",
     });
     plantasPorUnidad.set(planta.unidad_cultivo_id, lista);
+  }
+  for (const [unidadId, lista] of plantasPorUnidad) {
+    plantasPorUnidad.set(unidadId, plantasDeGeneracionVigente(lista, idsCierre));
   }
 
   const lista = (unidades.data || [])
@@ -105,7 +118,7 @@ export async function cargarContextoReporte() {
         plantas: plantasPorUnidad.get(unidad.id) || [],
       };
     })
-    .filter(Boolean);
+    .filter((unidad) => unidad && unidadTieneCultivoActivo(unidad.plantas));
 
   return { ok: true, error: "", usuarioId: acceso.user.id, unidades: lista };
 }

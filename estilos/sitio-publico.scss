@@ -5,9 +5,13 @@
 @use "componentes/spinner";
 @use "componentes/controles";
 @use "componentes/pwa";
+@use "componentes/intersticial";
 @use "paginas/auth";
 @use "paginas/landing";
 @use "paginas/partners";
 @use "paginas/expo-cannabis";
 @use "secciones/encabezado";
 @use "secciones/bottom-nav";
+@use "secciones/sidebar-app";
+@use "secciones/shell-app";
+

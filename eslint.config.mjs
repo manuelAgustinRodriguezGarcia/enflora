@@ -10,6 +10,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Históricos y worktrees A/B. No son el código que se despliega.
+    "mediciones/**",
   ]),
 ]);
 

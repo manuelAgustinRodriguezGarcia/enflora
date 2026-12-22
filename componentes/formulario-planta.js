@@ -112,6 +112,7 @@ function CamposPlanta({ planta, idGenetica, metodosPersonalizados, mostrarEtapa,
             etiqueta="Inicio de la etapa"
             valor={planta.fechaInicioEtapa}
             onChange={(valor) => onChange("fechaInicioEtapa", valor)}
+            fechaMaxima={fechaHoy()}
           />
         </div>
       </Aparecer>
@@ -119,6 +120,7 @@ function CamposPlanta({ planta, idGenetica, metodosPersonalizados, mostrarEtapa,
         etiqueta="Fecha de inicio"
         valor={planta.fechaInicio}
         onChange={(valor) => onChange("fechaInicio", valor)}
+        fechaMaxima={fechaHoy()}
       />
     </>
   );
@@ -407,6 +409,7 @@ export function FormularioPlanta({
                 etiqueta="Inicio de la etapa"
                 valor={general.fechaInicioEtapa}
                 onChange={(valor) => aplicarCompartido("fechaInicioEtapa", valor)}
+                fechaMaxima={fechaHoy()}
               />
             </div>
           </Aparecer>

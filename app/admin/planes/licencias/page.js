@@ -36,7 +36,6 @@ export default async function PaginaLicencias({ searchParams }) {
     <MarcoPlanes
       titulo="Licencias de cultivo"
       intro="Licencias por ciclo y cobertura según la regla comercial. No se conceden ni se revocan desde acá."
-      actual="licencias"
       enlaces={enlacesPlanes(consultaVista)}
       formulario={
         <FormularioPlanes

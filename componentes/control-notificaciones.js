@@ -6,7 +6,7 @@ import { ModalInstalacionIOS } from "@/componentes/landing/modal-instalacion-ios
 import { TEXTOS_PUSH, useNotificacionesPush } from "@/componentes/usar-notificaciones-push";
 import { usePWAInstall } from "@/lib/use-pwa-install";
 
-export function ControlNotificaciones() {
+export function ControlNotificaciones({ compacto = false }) {
   const push = useNotificacionesPush("app");
   const { plataforma } = usePWAInstall();
   const [guia, setGuia] = useState(false);
@@ -25,9 +25,11 @@ export function ControlNotificaciones() {
 
   return (
     <>
-      <p className="modal__texto" role="status">
-        {TEXTOS_PUSH[push.estado] || TEXTOS_PUSH.error}
-      </p>
+      {compacto ? null : (
+        <p className="modal__texto" role="status">
+          {TEXTOS_PUSH[push.estado] || TEXTOS_PUSH.error}
+        </p>
+      )}
       {puedeAlternar ? (
         <div className="estado-toggle">
           <span className={`estado-toggle__texto${activo ? "" : " estado-toggle__texto--apagado"}`}>
@@ -45,6 +47,10 @@ export function ControlNotificaciones() {
             <span className="estado-toggle__pulgar" />
           </button>
         </div>
+      ) : compacto ? (
+        <p className="perfil-notificaciones__aviso" role="status">
+          {TEXTOS_PUSH[push.estado] || TEXTOS_PUSH.error}
+        </p>
       ) : null}
       {push.estado === "requiere-instalacion" ? (
         <Boton type="button" onClick={() => setGuia(true)}>

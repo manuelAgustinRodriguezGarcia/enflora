@@ -1,17 +1,6 @@
 import { textoDia, textoEntero } from "@/componentes/admin/formato-dashboard";
 
-const PERIODOS = [
-  ["7", "Últimos 7 días"],
-  ["30", "Últimos 30 días"],
-  ["90", "Últimos 90 días"],
-  ["personalizado", "Período personalizado"],
-];
-
-const OPERACIONES = [
-  ["todos", "Todas"],
-  ["chat", "Chat"],
-  ["chat_imagen", "Chat con imagen"],
-];
+export { FormularioFlora } from "@/componentes/admin/flora-filtros";
 
 const USD = new Intl.NumberFormat("es-AR", { style: "currency", currency: "USD", maximumFractionDigits: 6 });
 
@@ -57,59 +46,6 @@ export function MarcoFlora({ titulo, intro, formulario, aviso, children }) {
       ) : null}
       {children}
     </section>
-  );
-}
-
-export function FormularioFlora({ consulta }) {
-  return (
-    <form className="admin-planes__filtros" method="get" action="/admin/flora">
-      <label className="admin-planes__campo">
-        <span>Período</span>
-        <select name="periodo" defaultValue={consulta.periodo}>
-          {PERIODOS.map(([id, texto]) => (
-            <option key={id} value={id}>
-              {texto}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="admin-planes__campo">
-        <span>Modelo</span>
-        <input
-          type="text"
-          name="modelo"
-          defaultValue={consulta.modelo === "todos" ? "" : consulta.modelo}
-          maxLength={64}
-          placeholder="Todos"
-          autoComplete="off"
-        />
-      </label>
-      <label className="admin-planes__campo">
-        <span>Operación</span>
-        <select name="operacion" defaultValue={consulta.operacion}>
-          {OPERACIONES.map(([id, texto]) => (
-            <option key={id} value={id}>
-              {texto}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="admin-planes__campo">
-        <span>Desde</span>
-        <input type="date" name="desde" defaultValue={consulta.periodo === "personalizado" ? consulta.desdeDia : ""} />
-      </label>
-      <label className="admin-planes__campo">
-        <span>Hasta</span>
-        <input type="date" name="hasta" defaultValue={consulta.periodo === "personalizado" ? consulta.hastaDia : ""} />
-      </label>
-      <button className="admin-dash__actualizar" type="submit">
-        Aplicar filtros
-      </button>
-      <p className="admin-planes__contexto">
-        Las cifras empiezan cuando la telemetría está activa. Un día en cero no reconstruye el uso anterior. El costo es
-        una estimación con la tarifa guardada en cada solicitud. El importe facturado no está en esta base.
-      </p>
-    </form>
   );
 }
 

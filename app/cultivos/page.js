@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
-import { BannerPublicitario } from "@/componentes/banner-publicitario";
+import { Scale } from "lucide-react";
+import { EnlaceBoton } from "@/componentes/boton";
 import { ContenidoListaEspacios } from "@/componentes/espacios/contenido-lista-espacios";
 import { FabNuevoChatFlora } from "@/componentes/flora/fab-nuevo-chat-flora";
 import { RecuperacionCargaEspacios } from "@/componentes/espacios/recuperacion-carga-espacios";
@@ -40,19 +41,24 @@ export default async function PaginaCultivos() {
     );
   }
 
-  const { espacios, unidadesPorEspacio, plantasPorEspacio, banners } = resultado;
+  const { espacios, unidadesPorEspacio, plantasPorEspacio } = resultado;
 
   return (
     <TransicionVista>
       <section className="espacios">
-        <h1>Mis cultivos</h1>
+        <div className="espacios__cabecera">
+          <h1>Mis cultivos</h1>
+          <EnlaceBoton href="/cultivos/comparar" variante="secundario" className="espacios__comparar">
+            <Scale strokeWidth={1.75} aria-hidden="true" />
+            Comparar cultivos
+          </EnlaceBoton>
+        </div>
         <ContenidoListaEspacios
           espacios={espacios}
           unidadesPorEspacio={unidadesPorEspacio}
           plantasPorEspacio={plantasPorEspacio}
         />
-        <BannerPublicitario campañas={banners.campañas} />
-        <FabNuevoChatFlora href="/cultivos/nuevo" ariaLabel="Crear espacio" marcaTour="guia-crear-cultivo" />
+        <FabNuevoChatFlora href="/cultivos/nuevo" ariaLabel="Crear espacio" />
       </section>
     </TransicionVista>
   );

@@ -27,7 +27,7 @@ export function SelectorMetodo({
   ];
 
   return (
-    <>
+    <div className="selector-metodo">
       <Selector
         etiqueta="Método"
         valor={valor || null}
@@ -68,7 +68,7 @@ export function SelectorMetodo({
         </fieldset>
       </Aparecer>
       <Aparecer visible={visible}>
-        <label className="formulario__campo" data-tour="guia-plantas-sustrato">
+        <label className="formulario__campo">
           Sustrato
           <input
             type="text"
@@ -77,6 +77,6 @@ export function SelectorMetodo({
           />
         </label>
       </Aparecer>
-    </>
+    </div>
   );
 }

@@ -211,11 +211,11 @@ test("si fallan los cultivos no se inventan unidades", () => {
 test("el saludo de inicio sigue la personalidad de Flora", () => {
   assert.equal(saludoInicio("cercana_divertida", "Mati"), "¿Qué hacés Mati, todo bien?");
   assert.equal(saludoInicio("cercana_natural", "Mati"), "Qué bueno verte, Mati");
-  assert.equal(saludoInicio("tecnica_profesional", "Mati"), "A la espera de sus órdenes Mati!");
+  assert.equal(saludoInicio("tecnica_profesional", "Mati"), "¡A la espera de sus órdenes Mati!");
   assert.equal(saludoInicio("inexistente", "Mati"), "Qué bueno verte, Mati");
   assert.equal(saludoInicio("cercana_divertida", "  "), "¿Qué hacés, todo bien?");
   assert.equal(saludoInicio("cercana_natural", ""), "Qué bueno verte");
-  assert.equal(saludoInicio("tecnica_profesional", ""), "A la espera de sus órdenes!");
+  assert.equal(saludoInicio("tecnica_profesional", ""), "¡A la espera de sus órdenes!");
 });
 
 test("las acciones rápidas no inventan productos ni recetas", () => {

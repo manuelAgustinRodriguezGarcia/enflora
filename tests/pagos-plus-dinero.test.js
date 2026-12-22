@@ -23,9 +23,9 @@ test("Plus US$4,20 a ARS con billete vendedor $1.560", () => {
   assert.equal(ok.ok, true);
 });
 
-test("licencia US$30 comparte regla de centavos con Plus", () => {
+test("licencia US$20 comparte regla de centavos con Plus", () => {
   const escala = textoArAEscala4("1.560,00");
-  assert.equal(centavosADecimal(importeLicenciaCentavos(escala)), "46800.00");
+  assert.equal(centavosADecimal(importeLicenciaCentavos(escala)), "31200.00");
 });
 
 test("cotización con decimales y formato regional", () => {

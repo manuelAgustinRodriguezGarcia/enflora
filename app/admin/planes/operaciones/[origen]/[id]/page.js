@@ -26,7 +26,6 @@ export default async function PaginaDetalleOperacion({ params, searchParams }) {
     <MarcoPlanes
       titulo="Detalle de operación"
       intro="Vista de solo lectura. No hay acciones de cobro, reembolso ni cambio de estado."
-      actual="operaciones"
       enlaces={enlacesPlanes(consulta)}
       aviso={AvisoEstado(detalle)}
     >

@@ -11,10 +11,6 @@ import { instanteExpo } from "@/lib/expo-cannabis/tiempo";
 import { textos } from "@/lib/landing";
 import { obtenerCotizacionComercial } from "@/lib/pagos/cotizacion-comercial";
 
-const ConEnflora = dynamic(() =>
-  import("@/componentes/landing/con-enflora").then((modulo) => ({ default: modulo.ConEnflora })),
-);
-
 const Producto = dynamic(() =>
   import("@/componentes/landing/producto").then((modulo) => ({ default: modulo.Producto })),
 );
@@ -92,7 +88,6 @@ export function Landing({ precios }) {
             </Revelar>
           </EscenaSolar>
           <SeccionExpo />
-          <ConEnflora />
           <Producto />
           <SeccionConoceFlora />
           {precios}

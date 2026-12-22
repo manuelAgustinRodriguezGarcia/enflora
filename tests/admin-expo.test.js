@@ -50,15 +50,12 @@ function json(cuerpo, cabeceras = {}) {
 /** PostgREST falso con respuestas plausibles para cada operación del admin de Expo. */
 function restDeExpo({ metodo, url }) {
   const ruta = url.pathname;
-  if (ruta === "/rest/v1/rpc/entrega_expo_auditada" || ruta === "/rest/v1/rpc/inventario_expo_auditado") return json(FILA_STICKERS);
-  if (ruta === "/rest/v1/rpc/reinicio_expo_auditado") return json({ participantes: 2, partidas: 3 });
+  if (ruta === "/rest/v1/rpc/registrar_entrega_expo" || ruta === "/rest/v1/rpc/guardar_inventario_expo") return json(FILA_STICKERS);
+  if (ruta === "/rest/v1/rpc/reiniciar_participantes_expo") return json({ participantes: 2, partidas: 3 });
   if (ruta === "/rest/v1/rpc/resumen_participantes_expo") return json({ participantes: 4, partidas: 5 });
   if (ruta === "/rest/v1/rpc/resumen_contactos_enflora") return json([{ total: 1, landing: 0, ruleta: 0, con_consentimiento: 0, hoy: 1 }]);
-  if (ruta === "/rest/v1/rpc/contacto_expo_auditado") return json({ id_contacto: ID_CONTACTO, es_nuevo: true });
-  if (ruta === "/rest/v1/rpc/edicion_contacto_expo_auditada") return json({ ok: true, contacto: CONTACTO });
-  if (ruta === "/rest/v1/rpc/consentimiento_expo_auditado") return json({ ok: true });
-  if (ruta === "/rest/v1/rpc/eliminacion_contacto_expo_auditada") return json({ ok: true, eliminado: true });
-  if (ruta === "/rest/v1/rpc/exportacion_expo_auditada") return json({ ok: true });
+  if (ruta === "/rest/v1/rpc/registrar_contacto_enflora") return json({ id_contacto: ID_CONTACTO, es_nuevo: true });
+  if (ruta === "/rest/v1/rpc/actualizar_consentimiento_contacto") return json(true);
   if (ruta === "/rest/v1/expo_inventario") return json([FILA_STICKERS]);
   if (ruta === "/rest/v1/contactos_enflora") {
     if (metodo === "DELETE") return json([{ id: ID_CONTACTO }]);
@@ -155,10 +152,10 @@ test("Expo: con credencial válida inventario y participantes conservan su compo
       const reinicio = await reiniciarParticipantesServicio(credencial);
       assert.deepEqual(reinicio, { ok: true, participantes: 2, partidas: 3 });
 
-      const cuerpoEntrega = entorno.rest.find((solicitud) => solicitud.url.pathname.endsWith("entrega_expo_auditada")).cuerpo;
-      assert.deepEqual(JSON.parse(cuerpoEntrega), { p_admin: ID_ADMIN, p_slug: "stickers", p_delta: 1 });
-      const cuerpoInventario = entorno.rest.find((solicitud) => solicitud.url.pathname.endsWith("inventario_expo_auditado")).cuerpo;
-      assert.deepEqual(JSON.parse(cuerpoInventario), { p_admin: ID_ADMIN, p_slug: "stickers", p_stock: 10, p_entregados: 2 });
+      const cuerpoEntrega = entorno.rest.find((solicitud) => solicitud.url.pathname.endsWith("registrar_entrega_expo")).cuerpo;
+      assert.deepEqual(JSON.parse(cuerpoEntrega), { p_slug: "stickers", p_delta: 1 });
+      const cuerpoInventario = entorno.rest.find((solicitud) => solicitud.url.pathname.endsWith("guardar_inventario_expo")).cuerpo;
+      assert.deepEqual(JSON.parse(cuerpoInventario), { p_slug: "stickers", p_stock: 10, p_entregados: 2 });
       assert.equal(avisos.filter((aviso) => aviso.includes("[admin]")).length, 0, "nada se bloqueó");
     });
   });
@@ -298,13 +295,10 @@ test("acciones: el administrador autorizado conserva el comportamiento de cada a
       assert.equal(avisos.filter((aviso) => aviso.includes("[admin]")).length, 0, "ninguna solicitud legítima se bloqueó");
       const usadas = new Set(rutas(entorno).map((ruta) => ruta.replace(/^(GET|POST|PATCH|DELETE) /, "")));
       for (const ruta of usadas) {
-        assert.match(ruta, /^\/rest\/v1\/(expo_inventario|contactos_enflora|rpc\/(entrega_expo_auditada|inventario_expo_auditado|resumen_participantes_expo|reinicio_expo_auditado|contacto_expo_auditado|edicion_contacto_expo_auditada|consentimiento_expo_auditado|eliminacion_contacto_expo_auditada|exportacion_expo_auditada|resumen_contactos_enflora))$/);
+        assert.match(ruta, /^\/rest\/v1\/(expo_inventario|contactos_enflora|rpc\/(registrar_entrega_expo|guardar_inventario_expo|resumen_participantes_expo|reiniciar_participantes_expo|registrar_contacto_enflora|actualizar_consentimiento_contacto|resumen_contactos_enflora))$/);
       }
       const metodos = new Set(entorno.rest.filter((solicitud) => solicitud.url.pathname === "/rest/v1/contactos_enflora").map((solicitud) => solicitud.metodo));
-      assert.deepEqual([...metodos].sort(), ["GET"]);
-      const exportacion = entorno.rest.find((solicitud) => solicitud.url.pathname.endsWith("exportacion_expo_auditada"));
-      assert.equal(JSON.parse(exportacion.cuerpo).p_admin, ID_ADMIN);
-      assert.equal(JSON.stringify(JSON.parse(exportacion.cuerpo)).includes("@"), false);
+      assert.deepEqual([...metodos].sort(), ["DELETE", "GET", "PATCH"]);
     });
   });
 });
@@ -385,7 +379,6 @@ test("límites: solo autorizacion.js usa la fábrica del núcleo (el punto de in
 test("límites: el cliente restringido solo lo reciben módulos de lib/ de Expo, nunca páginas ni componentes", () => {
   assert.deepEqual(archivosQueImportan("lib/admin/servicio.js"), [
     "lib/admin/almacenamiento.js",
-    "lib/admin/auditoria.js",
     "lib/admin/dashboard.js",
     "lib/admin/feedback.js",
     "lib/admin/flora.js",
@@ -434,11 +427,17 @@ test("límites: la clave de servicio solo aparece en los módulos que ya la usab
     "lib/admin/servicio.js",
     // Caché y cupo meteorológicos: sin políticas para authenticated; solo service_role.
     "lib/clima/almacen-servidor.js",
+    // Cifrado del token de compartir cultivo y lectura pública sin sesión. Solo servidor.
+    "lib/compartir-cultivo-cripto.js",
+    "lib/compartir-cultivo-servicio.js",
     "lib/contactos/datos.js",
     "lib/expo-cannabis/visitante.js",
     "lib/flora-uso.js",
     "lib/pagos/datos.js",
     "lib/pagos/infra-diagnostico.js",
+    // Lectura y firma del bucket privado de publicidad. Solo servidor; el navegador no recibe la clave.
+    "lib/publicidad/firmas.js",
+    "lib/publicidad/lectura.js",
     "lib/push/datos.js",
     "lib/ruleta-420/servidor.js",
   ]);

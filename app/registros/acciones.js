@@ -7,7 +7,7 @@ import {
   cargarHistorialRegistros,
   cargarRegistroPorId,
 } from "@/lib/cargar-registros";
-import { cargarRegistrosHistorialPorDias } from "@/lib/cargar-historial-vista";
+import { cargarRegistrosHistorialPorDias, completarDesdeHistorial } from "@/lib/cargar-historial-vista";
 import { SEGUNDOS_URL_ORIGINAL, adjuntarMiniaturas, borrarArchivos, firmarRutas, rutasDeFotos } from "@/lib/fotos-servidor";
 import { esUuidFoto, rutaPerteneceAUsuario } from "@/lib/fotos";
 import { normalizarFiltrosHistorial } from "@/lib/historial-registros";
@@ -15,13 +15,16 @@ import {
   argumentosRpcRegistro,
   prepararDatosRegistro,
 } from "@/lib/registros";
-import { normalizarDescripcionTarea, tareaNoEsPasada } from "@/lib/tareas-programadas";
 import { configuracionLista } from "@/lib/supabase/configuracion";
 import { crearClienteServidor, obtenerSesionRapida } from "@/lib/supabase/servidor";
-import { fechaHoy } from "@/lib/etapas";
 import { mensajeErrorMezcla } from "@/lib/mezclas/reglas";
+import {
+  MENSAJE_FOTOS_YA_GUARDADAS,
+  resolverErrorFotosYaGuardadas,
+  unirDuenosDeFotos,
+} from "@/lib/envio-registro";
 
-const FOTOS_YA_GUARDADAS = "Las fotos ya fueron guardadas.";
+const FOTOS_YA_GUARDADAS = MENSAJE_FOTOS_YA_GUARDADAS;
 
 const MENSAJES = [
   "No hay sesión.",
@@ -92,6 +95,7 @@ function revalidarContexto(datos) {
   revalidatePath("/registros");
   revalidatePath("/registros/historial");
   revalidatePath("/cultivos");
+  revalidatePath("/inicio");
   if (datos?.espacio_id) {
     revalidatePath(`/cultivos/${datos.espacio_id}`);
   }
@@ -148,7 +152,16 @@ export async function crearRegistro(_estado, formularioODatos) {
   );
 
   if (error) {
-    return await respuestaConError(acceso.supabase, error, preparado.datos.fotos, "No se pudo crear el registro.");
+    return await respuestaConError(
+      acceso.supabase,
+      error,
+      preparado.datos.fotos,
+      "No se pudo crear el registro.",
+      {
+        aplicaA: preparado.datos.aplica_a,
+        unidadCultivoId: preparado.datos.unidad_cultivo_id,
+      }
+    );
   }
 
   revalidarContexto(preparado.datos);
@@ -163,16 +176,45 @@ function fotosDelUsuario(fotos, usuarioId) {
   );
 }
 
-// Si el registro no pudo guardarse, los archivos recién subidos no quedan asociados a nada:
-// se borran para no dejar huérfanos. Excepción: "ya fueron guardadas" significa que un envío
-// anterior SÍ los asoció, así que no se tocan.
-async function respuestaConError(supabase, error, fotosNuevas, reserva) {
+// El mensaje de la RPC solo dice que el id de la foto ya existe. No dice que este registro
+// se haya insertado. Se leen las filas visibles y se acredita el reintento únicamente si
+// esas fotos pertenecen al registro pedido. En cualquier otro caso no se borran los objetos:
+// pueden estar asociados a un registro válido. Hace falta una migración para que la RPC
+// devuelva ese registro o ignore un reintento con clave propia.
+async function leerDuenosDeFotos(supabase, fotos) {
+  const ids = [...new Set((fotos || []).map((foto) => foto?.id).filter(Boolean))];
+  if (ids.length === 0) return { error: false, filas: [] };
+
+  const { data: fotosFilas, error: errorFotos } = await supabase
+    .from("registro_fotos")
+    .select("id, registro_id")
+    .in("id", ids);
+  if (errorFotos) return { error: true, filas: [] };
+
+  const registroIds = [...new Set((fotosFilas || []).map((fila) => fila.registro_id).filter(Boolean))];
+  if (registroIds.length === 0) return { error: false, filas: fotosFilas || [] };
+
+  const { data: registros, error: errorRegistros } = await supabase
+    .from("registros")
+    .select("id, aplica_a, unidad_cultivo_id")
+    .in("id", registroIds);
+  if (errorRegistros) return { error: true, filas: [] };
+
+  return unirDuenosDeFotos(fotosFilas, registros);
+}
+
+async function respuestaConError(supabase, error, fotosNuevas, reserva, destino = {}) {
   const mensaje = mensajeDe(error, reserva);
   if (mensaje === FOTOS_YA_GUARDADAS) {
-    return {
-      error: "Este registro ya se había guardado. Revisalo en el historial antes de volver a enviarlo.",
-      yaGuardado: true,
-    };
+    const leidas = await leerDuenosDeFotos(supabase, fotosNuevas);
+    return resolverErrorFotosYaGuardadas(mensaje, {
+      fotoIds: (fotosNuevas || []).map((foto) => foto?.id),
+      filas: leidas.filas,
+      consultaFallida: leidas.error,
+      aplicaA: destino.aplicaA,
+      unidadCultivoId: destino.unidadCultivoId,
+      registroId: destino.registroId || null,
+    });
   }
   if ((fotosNuevas || []).length > 0) {
     await borrarArchivos(supabase, rutasDeFotos(fotosNuevas));
@@ -226,7 +268,17 @@ export async function editarRegistro(_estado, formularioODatos) {
   });
 
   if (error) {
-    return await respuestaConError(acceso.supabase, error, preparado.datos.fotos, "No se pudo editar el registro.");
+    return await respuestaConError(
+      acceso.supabase,
+      error,
+      preparado.datos.fotos,
+      "No se pudo editar el registro.",
+      {
+        aplicaA: preparado.datos.aplica_a,
+        unidadCultivoId: preparado.datos.unidad_cultivo_id,
+        registroId,
+      }
+    );
   }
 
   // Los archivos viejos se borran SOLO después de confirmar que la edición quedó guardada.
@@ -354,7 +406,8 @@ export async function cargarPaginaHistorial(payload) {
     return { error: true, mensaje: propio.error, registros: [], hayMas: false };
   }
 
-  const pagina = await cargarHistorialRegistros(acceso.supabase, normalizado.filtros);
+  const filtros = await completarDesdeHistorial(acceso.supabase, normalizado.filtros);
+  const pagina = await cargarHistorialRegistros(acceso.supabase, filtros);
   if (pagina.error) {
     return {
       error: true,
@@ -400,7 +453,8 @@ export async function cargarMasDiasHistorial(payload) {
     return { error: true, mensaje: propio.error, registros: [], hayMas: false, cursor: null };
   }
 
-  const pagina = await cargarRegistrosHistorialPorDias(acceso.supabase, normalizado.filtros);
+  const filtros = await completarDesdeHistorial(acceso.supabase, normalizado.filtros);
+  const pagina = await cargarRegistrosHistorialPorDias(acceso.supabase, filtros);
   if (pagina.error) {
     return {
       error: true,
@@ -418,68 +472,5 @@ export async function cargarMasDiasHistorial(payload) {
     registros,
     hayMas: pagina.hayMas,
     cursor: pagina.cursor,
-  };
-}
-
-function leerPlantasIdsTarea(formulario) {
-  try {
-    const crudo = String(formulario.get("planta_ids") || "[]");
-    const lista = JSON.parse(crudo);
-    return Array.isArray(lista) ? lista.map((id) => String(id || "").trim()).filter(Boolean) : [];
-  } catch {
-    return [];
-  }
-}
-
-// Programa una tarea futura. No crea registros ni acciones de cultivo.
-export async function agendarTarea(_estado, formulario) {
-  const unidadId = String(formulario.get("unidad_id") || "").trim();
-  const descripcionCruda = String(formulario.get("descripcion") || "");
-  const fecha = String(formulario.get("fecha") || "").trim();
-  const plantaIds = leerPlantasIdsTarea(formulario);
-
-  if (!unidadId) return { error: "Seleccioná una unidad." };
-
-  const descripcion = normalizarDescripcionTarea(descripcionCruda);
-  if (descripcion.error) return { error: descripcion.error };
-
-  if (!tareaNoEsPasada(fecha, fechaHoy())) {
-    return { error: "La fecha no puede ser anterior a hoy." };
-  }
-
-  const acceso = await sesion();
-  if (acceso.error) return { error: acceso.error };
-
-  const { data, error } = await acceso.supabase.rpc("crear_tarea_programada", {
-    p_unidad_id: unidadId,
-    p_descripcion: descripcion.descripcion,
-    p_fecha: fecha,
-    p_planta_ids: plantaIds,
-  });
-
-  if (error) {
-    const texto = error.message || "";
-    if (texto.includes("Escribí la tarea")) return { error: "Escribí la tarea." };
-    if (texto.includes("anterior a hoy")) return { error: "La fecha no puede ser anterior a hoy." };
-    if (texto.includes("unidad")) return { error: "No se encontró la unidad." };
-    return { error: "No se pudo agendar la tarea." };
-  }
-
-  const { data: unidad } = await acceso.supabase
-    .from("unidades_cultivo")
-    .select("espacio_id")
-    .eq("id", unidadId)
-    .maybeSingle();
-
-  revalidatePath("/registros");
-  if (unidad?.espacio_id) {
-    revalidatePath(`/cultivos/${unidad.espacio_id}`);
-    revalidatePath(`/cultivos/${unidad.espacio_id}/unidades/${unidadId}`);
-  }
-
-  return {
-    ok: true,
-    id: data,
-    mensaje: `Tarea agendada para el ${fecha.split("-").reverse().join("/")}.`,
   };
 }

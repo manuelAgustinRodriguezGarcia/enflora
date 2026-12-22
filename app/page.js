@@ -20,7 +20,8 @@ export default async function PaginaInicio({ searchParams }) {
     if (codigo) consulta.set("code", codigo);
     if (token) consulta.set("token_hash", token);
     if (typeof parametros.type === "string") consulta.set("type", parametros.type);
-    redirect(`/correo/confirmar?${consulta.toString()}`);
+    const destino = parametros.type === "recovery" ? "/correo/recuperar" : "/correo/confirmar";
+    redirect(`${destino}?${consulta.toString()}`);
   }
 
   return (

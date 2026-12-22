@@ -20,7 +20,6 @@ export default async function PaginaPlanes({ searchParams }) {
     <MarcoPlanes
       titulo="Planes e ingresos"
       intro="Lectura de suscripciones, licencias y cobros. No cancela, no cobra y no modifica precios."
-      actual="resumen"
       enlaces={enlacesPlanes(consulta)}
       formulario={<FormularioPlanes destino="/admin/planes" consulta={consulta} variante="resumen" />}
       aviso={AvisoEstado(resumen)}

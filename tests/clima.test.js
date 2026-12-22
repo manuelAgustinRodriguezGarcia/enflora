@@ -534,7 +534,7 @@ test("cada espacio exterior conserva su localidad", () => {
   assert.equal(patio.vista.dias[0].maximaC, 22);
   assert.equal(quinta.vista, undefined);
   assert.equal(quinta.linea.includes("18"), false);
-  assert.match(patio.avisoEnflora, /ENFLORA/);
+  assert.match(patio.avisoEnflora, /Enflora/);
   assert.equal(quinta.avisoOficial, "");
   assert.match(lineaResumen(patio ? { actual: { temperaturaC: 18, condicion: "Nublado" }, dias: [{ maximaC: 22, minimaC: 14 }] } : null), /prevista/);
   assert.equal(armarResumenInicio().visible, false);
@@ -585,6 +585,18 @@ test("la preferencia de clima es de la cuenta y no exige un espacio", () => {
   assert.match(sql, /references auth\.users \(id\)/);
   assert.doesNotMatch(sql, /references public\.espacios/);
   assert.match(sql, /grant select, insert, update, delete on public\.preferencias_clima to authenticated/);
+});
+
+test("el aviso de clima en inicio se puede ignorar y reactivar desde el perfil", () => {
+  const tarjeta = readFileSync(new URL("../componentes/clima/tarjeta-configurar-inicio.js", import.meta.url), "utf8");
+  const inicio = readFileSync(new URL("../componentes/clima/resumen-inicio.js", import.meta.url), "utf8");
+  const perfil = readFileSync(new URL("../componentes/perfil-clima.js", import.meta.url), "utf8");
+  assert.match(inicio, /TarjetaConfigurarInicio/);
+  assert.match(tarjeta, /Ir a clima/);
+  assert.match(tarjeta, /Ignorar/);
+  assert.match(tarjeta, /guardarInteresClima\(false\)/);
+  assert.match(perfil, /guardarInteresClima/);
+  assert.match(perfil, /Me interesa ver el clima/);
 });
 
 test("si la caché remota no existe, la memoria sigue respondiendo", async () => {

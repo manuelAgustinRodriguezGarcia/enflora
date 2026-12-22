@@ -303,8 +303,9 @@ test("cancelar un pendiente lo saca del índice único y permite otro checkout",
 
   const fetchOriginal = globalThis.fetch;
   globalThis.fetch = async (url) => {
-    if (String(url).includes("bna.com.ar")) return new Response(htmlBnaVigente(), { status: 200 });
-    return fetchOriginal(url);
+    const destino = String(url);
+    if (destino.includes("bna.com.ar")) return new Response(htmlBnaVigente(), { status: 200 });
+    throw new Error(`fetch inesperado en el test de pagos: ${destino}`);
   };
   let payerEmail = "";
   try {

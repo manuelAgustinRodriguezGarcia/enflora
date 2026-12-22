@@ -80,6 +80,7 @@ export function FormularioEditarPlanta({ planta, unidades, metodosPersonalizados
           etiqueta="Fecha de inicio"
           valor={fechaInicio}
           onChange={setFechaInicio}
+          fechaMaxima={fechaHoy()}
         />
       </div>
       <Selector

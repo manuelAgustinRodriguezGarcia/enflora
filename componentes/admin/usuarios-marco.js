@@ -1,33 +1,14 @@
 import Link from "next/link";
 import { textoEntero, textoInstante } from "@/componentes/admin/formato-dashboard";
 
+export { FormularioUsuarios } from "@/componentes/admin/usuarios-filtros";
+
 const PLANES = Object.freeze({
   gratuito: "Gratuito",
   plus: "Plus",
   licencia: "Licencia por cultivo",
   plus_y_licencia: "Plus y licencia por cultivo",
 });
-
-const PERIODOS = [
-  ["todos", "Desde enero de 2015"],
-  ["7", "Altas de los últimos 7 días"],
-  ["30", "Altas de los últimos 30 días"],
-  ["90", "Altas de los últimos 90 días"],
-  ["personalizado", "Rango de alta"],
-];
-
-const CONFIRMACIONES = [
-  ["todos", "Todas"],
-  ["confirmado", "Correo confirmado"],
-  ["sin_confirmar", "Sin confirmar"],
-];
-
-const PLANES_FILTRO = [
-  ["todos", "Todos los planes"],
-  ["gratuito", "Gratuito"],
-  ["plus", "Plus"],
-  ["licencia", "Licencia por cultivo"],
-];
 
 export function etiquetaPlan(plan) {
   return PLANES[plan] ?? "Sin plan";
@@ -54,50 +35,6 @@ export function MarcoUsuarios({ titulo, intro, formulario, aviso, children }) {
       ) : null}
       {children}
     </section>
-  );
-}
-
-function Select({ nombre, valor, opciones, etiqueta }) {
-  return (
-    <label className="admin-planes__campo">
-      <span>{etiqueta}</span>
-      <select name={nombre} defaultValue={valor}>
-        {opciones.map(([id, texto]) => (
-          <option key={id} value={id}>
-            {texto}
-          </option>
-        ))}
-      </select>
-    </label>
-  );
-}
-
-export function FormularioUsuarios({ consulta }) {
-  return (
-    <form className="admin-planes__filtros" method="get" action="/admin/usuarios">
-      <label className="admin-planes__campo">
-        <span>Nombre o correo</span>
-        <input type="search" name="q" defaultValue={consulta.busqueda} maxLength={80} autoComplete="off" />
-      </label>
-      <Select nombre="periodo" valor={consulta.periodo} etiqueta="Fecha de alta" opciones={PERIODOS} />
-      <Select nombre="confirmacion" valor={consulta.confirmacion} etiqueta="Confirmación" opciones={CONFIRMACIONES} />
-      <Select nombre="plan" valor={consulta.plan} etiqueta="Plan" opciones={PLANES_FILTRO} />
-      <label className="admin-planes__campo">
-        <span>Desde</span>
-        <input type="date" name="desde" defaultValue={consulta.periodo === "personalizado" ? consulta.desdeDia : ""} />
-      </label>
-      <label className="admin-planes__campo">
-        <span>Hasta</span>
-        <input type="date" name="hasta" defaultValue={consulta.periodo === "personalizado" ? consulta.hastaDia : ""} />
-      </label>
-      <button className="admin-dash__actualizar" type="submit">
-        Aplicar filtros
-      </button>
-      <p className="admin-planes__contexto">
-        La última conexión es el último inicio de sesión. La última actividad es el
-        registro de cultivo más reciente. El rango de fechas filtra la fecha de alta.
-      </p>
-    </form>
   );
 }
 

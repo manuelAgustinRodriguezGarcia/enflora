@@ -7,7 +7,7 @@ import { Boton } from "@/componentes/boton";
 import { Selector } from "@/componentes/selector";
 import { tiposDeUnidad } from "@/lib/unidades";
 
-export function FormularioUnidad({ unidad, espacioId, tipoEspacio }) {
+export function FormularioUnidad({ unidad, espacioId, tipoEspacio, cierreId = "" }) {
   const [estado, accion, pendiente] = useActionState(editarUnidad, null);
   const nombre = estado?.nombre ?? unidad.nombre ?? "";
   const [tipo, setTipo] = useState(estado?.tipo ?? unidad.tipo ?? "");
@@ -24,6 +24,7 @@ export function FormularioUnidad({ unidad, espacioId, tipoEspacio }) {
       {estado?.error ? <p className="formulario__error">{estado.error}</p> : null}
       <input type="hidden" name="unidad_id" value={unidad.id} />
       <input type="hidden" name="espacio_id" value={espacioId} />
+      {cierreId ? <input type="hidden" name="cierre_id" value={cierreId} /> : null}
       <input type="hidden" name="tipo" value={tipo} />
       <label className="formulario__campo">
         Nombre

@@ -24,7 +24,7 @@ export default async function PaginaNuevoEspacio() {
 
   return (
     <TransicionVista>
-    <section className="espacio">
+    <section className="espacio espacio--formulario">
       <EnlaceVolver href="/cultivos" etiqueta="Volver a mis cultivos" />
       <h1>Crear espacio</h1>
       {error ? <p>No se pudieron cargar los métodos.</p> : null}

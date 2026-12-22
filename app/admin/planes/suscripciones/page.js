@@ -32,7 +32,6 @@ export default async function PaginaSuscripciones({ searchParams }) {
     <MarcoPlanes
       titulo="Suscripciones Plus"
       intro="Estados guardados y cobertura derivada de la regla comercial. No se cancela ni se reactiva desde acá."
-      actual="suscripciones"
       enlaces={enlacesPlanes(consultaVista)}
       formulario={
         <FormularioPlanes

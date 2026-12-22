@@ -5,13 +5,14 @@ import { Cloud, Sprout } from "lucide-react";
 import { eliminarRegistro, urlFotoOriginal } from "@/app/registros/acciones";
 import { Boton, EnlaceBoton } from "@/componentes/boton";
 import { MedicionesDia } from "@/componentes/demo/historial-dia";
-import { IconoBasura } from "@/componentes/iconos-ui";
+import { IconoBasura, IconoChevron } from "@/componentes/iconos-ui";
 import { IndicadorEtapa } from "@/componentes/indicador-etapa";
 import { ModalConfirmacion } from "@/componentes/modal-confirmacion";
 import { VisorFotos } from "@/componentes/visor-fotos";
 import { textoDiaCultivo } from "@/lib/demo/historial/historial-demo";
 import { formatearFecha } from "@/lib/etapas";
 import { etiquetaAlcanceHistorico, horaArgentina } from "@/lib/historial-registros";
+import { resumenPillsDia } from "@/lib/historial-vista-cultivo";
 
 const MINIATURAS = 4;
 
@@ -143,7 +144,7 @@ function PlantasEvento({ filas, ambiente }) {
   );
 }
 
-function EventoDia({ evento, fotosMapa, onEliminado }) {
+function EventoDia({ evento, fotosMapa, onEliminado, destacado = false }) {
   const registro = evento.registro;
   const ambiente = evento.ambiente;
   const acciones = evento.acciones || [];
@@ -151,13 +152,32 @@ function EventoDia({ evento, fotosMapa, onEliminado }) {
   const alcance = registro ? etiquetaAlcanceHistorico(registro) : "";
   const resumenAcciones = acciones.map((item) => item.etiqueta).join(" · ");
   const resumenPlantasTexto = ambiente ? "Ambiente" : resumenPlantas(plantas);
+  const articuloRef = useRef(null);
+  const detalleRef = useRef(null);
+
+  useEffect(() => {
+    if (!destacado) return;
+    const nodo = articuloRef.current;
+    const dia = nodo?.closest(".historial-dia__desplegable");
+    if (dia instanceof HTMLDetailsElement) dia.open = true;
+    if (detalleRef.current) detalleRef.current.open = true;
+    if (!nodo) return undefined;
+    const reducido = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const frame = requestAnimationFrame(() => {
+      nodo.scrollIntoView({ behavior: reducido ? "auto" : "smooth", block: "center" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [destacado]);
 
   return (
     <article
-      className={`historial-evento historial-evento--compacto${ambiente ? " historial-evento--ambiente" : ""}`}
+      ref={articuloRef}
+      className={`historial-evento historial-evento--compacto${ambiente ? " historial-evento--ambiente" : ""}${
+        destacado ? " historial-evento--destino" : ""
+      }`}
       id={evento.id ? `evento-${evento.id}` : undefined}
     >
-      <details className="historial-evento__desplegable">
+      <details ref={detalleRef} className="historial-evento__desplegable">
         <summary className="historial-evento__resumen">
           <span className="historial-evento__icono" aria-hidden="true">
             {ambiente ? <Cloud strokeWidth={1.75} /> : <Sprout strokeWidth={1.75} />}
@@ -174,6 +194,7 @@ function EventoDia({ evento, fotosMapa, onEliminado }) {
           {resumenPlantasTexto ? (
             <span className="historial-evento__alcance">{resumenPlantasTexto}</span>
           ) : null}
+          <IconoChevron className="historial-evento__chevron" />
         </summary>
 
         <div className="historial-evento__cuerpo">
@@ -246,38 +267,70 @@ function CambioEtapaDia({ cambio }) {
   );
 }
 
-export function HistorialDiaApp({ dia, fotos, onEliminado = () => {}, cambiosEtapa = [] }) {
+export function HistorialDiaApp({
+  dia,
+  fotos,
+  onEliminado = () => {},
+  cambiosEtapa = [],
+  registroDestinoId = "",
+}) {
   const fotosMapa = new Map(fotos.map((foto) => [foto.id, foto]));
   const eventos = Array.isArray(dia.eventos) ? dia.eventos : [];
+  const pills = resumenPillsDia(dia);
+  const detalleRef = useRef(null);
+
+  useEffect(() => {
+    const hash = decodeURIComponent(window.location.hash.replace(/^#/, ""));
+    const destino = registroDestinoId ? `evento-${registroDestinoId}` : hash;
+    if (!destino || !detalleRef.current) return;
+    const idsEvento = eventos.map((evento) => `evento-${evento.id}`);
+    if (destino === dia.id || idsEvento.includes(destino) || hash === dia.id || idsEvento.includes(hash)) {
+      detalleRef.current.open = true;
+    }
+  }, [dia.id, eventos, registroDestinoId]);
 
   return (
     <li className="historial-dia" id={dia.id}>
       <div className="historial-dia__ancla" aria-hidden="true" />
-      <header className="historial-dia__cabecera historial-dia__cabecera--linea">
-        <div className="historial-dia__fecha">
-          <h3 className="historial-dia__dia" id={`${dia.id}-titulo`}>
-            {textoDiaCultivo(dia.dia)}
-          </h3>
-          <time className="historial-dia__cuando" dateTime={dia.fecha}>
-            {formatearFecha(dia.fecha)}
-          </time>
-        </div>
-        {dia.etapa ? <IndicadorEtapa etapa={dia.etapa} tamano="compacto" /> : null}
-      </header>
+      <details ref={detalleRef} className="historial-dia__desplegable">
+        <summary className="historial-dia__resumen" aria-labelledby={`${dia.id}-titulo`}>
+          <div className="historial-dia__resumen-cuerpo">
+            <header className="historial-dia__cabecera historial-dia__cabecera--linea">
+              <div className="historial-dia__fecha">
+                <h3 className="historial-dia__dia" id={`${dia.id}-titulo`}>
+                  {textoDiaCultivo(dia.dia)}
+                </h3>
+                <time className="historial-dia__cuando" dateTime={dia.fecha}>
+                  {formatearFecha(dia.fecha)}
+                </time>
+              </div>
+              {dia.etapa ? <IndicadorEtapa etapa={dia.etapa} tamano="compacto" /> : null}
+            </header>
 
-      <div className="historial-dia__eventos">
-        {cambiosEtapa.map((cambio) => (
-          <CambioEtapaDia key={`${cambio.id}-${cambio.plantaNombre || "u"}`} cambio={cambio} />
-        ))}
-        {eventos.map((evento) => (
-          <EventoDia
-            key={evento.id}
-            evento={evento}
-            fotosMapa={fotosMapa}
-            onEliminado={onEliminado}
-          />
-        ))}
-      </div>
+            <ul className="historial-dia__pills" aria-label="Resumen del día">
+              <li className="historial-dia__pill">{pills.textoRegistros}</li>
+              <li className="historial-dia__pill">{pills.textoAcciones}</li>
+            </ul>
+          </div>
+
+          <IconoChevron className="historial-dia__chevron" />
+        </summary>
+
+        <div className="historial-dia__eventos">
+          {cambiosEtapa.map((cambio) => (
+            <CambioEtapaDia key={`${cambio.id}-${cambio.plantaNombre || "u"}`} cambio={cambio} />
+          ))}
+          {eventos.map((evento) => (
+            <EventoDia
+              key={evento.id}
+              evento={evento}
+              fotosMapa={fotosMapa}
+              onEliminado={onEliminado}
+              destacado={Boolean(registroDestinoId) && evento.id === registroDestinoId}
+            />
+          ))}
+        </div>
+      </details>
     </li>
   );
 }

@@ -1,14 +1,30 @@
 .mezclas {
   &__cabecera {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 0.65rem;
+
+    h1 {
+      flex: 1 1 8rem;
+      min-width: 0;
+      margin: 0;
+    }
 
     .asistente__info-unidades {
       flex: 0 0 auto;
       width: auto;
       max-width: 100%;
       margin-left: auto;
+    }
+
+    @media (max-width: 26rem) {
+      flex-direction: column;
+      align-items: flex-start;
+
+      .asistente__info-unidades {
+        margin-left: 0;
+      }
     }
   }
 
@@ -259,8 +275,7 @@
     overflow-wrap: anywhere;
   }
 
-  &__meta,
-  &__accesos {
+  &__meta {
     margin: 0;
     color: var(--color-text-secondary);
     font-size: var(--font-size-body-small);
@@ -301,12 +316,6 @@
       outline: 2px solid var(--brand-accent);
       outline-offset: 2px;
     }
-  }
-
-  &__accesos {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.75rem;
   }
 
   &__acciones {
@@ -436,6 +445,23 @@
     margin: 0;
   }
 
+  &__marca-fila {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    min-width: 0;
+
+    .mezclas__producto-campo {
+      flex: 1 1 auto;
+    }
+
+    .mezclas__menu {
+      position: static;
+      transform: none;
+      flex: 0 0 auto;
+    }
+  }
+
   &__producto-positioner {
     z-index: 140;
   }
@@ -459,9 +485,9 @@
     margin: 0;
     padding: 0.65rem 0.75rem;
     list-style: none;
-    border: 1px solid var(--color-border);
+    border: 1px solid color-mix(in srgb, var(--color-primary) 16%, var(--color-border));
     border-radius: var(--radius-control);
-    background: var(--color-background);
+    background: var(--color-surface-secondary);
     font-size: var(--font-size-body-small);
     line-height: 1.35;
 
@@ -490,6 +516,19 @@
       width: 1.1rem;
       height: 1.1rem;
       flex: 0 0 auto;
+    }
+  }
+
+  &__altas {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.45rem;
+    width: 100%;
+
+    .boton {
+      width: 100%;
+      min-width: 0;
+      padding-inline: 0.55rem;
     }
   }
 
@@ -588,6 +627,34 @@
   .modal__texto {
     text-align: left;
   }
+}
+
+.modal__panel.modal--ayuda-unidades {
+  width: min(28rem, 100%);
+}
+
+.modal-ayuda-unidades__faq {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  width: 100%;
+  text-align: left;
+}
+
+.modal-ayuda-unidades__subtitulo {
+  margin: 0;
+  color: var(--color-primary);
+  font-family: var(--font-identidad);
+  font-size: var(--font-size-body);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.modal-ayuda-unidades__respuesta {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-body-small);
+  line-height: 1.4;
 }
 
 .historial__mezcla {

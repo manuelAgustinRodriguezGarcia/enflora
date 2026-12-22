@@ -400,6 +400,7 @@ test("rechaza registros sin plantas, cruzados o con datos fuera del catálogo", 
     { acciones: [], parametros: [{ origen: "nativa", clave_nativa: "co2", tipo_valor: "numero", valor_numero: 1 }] },
     { acciones: [] },
     { fecha_evento: "ayer" },
+    { fecha_evento: "2099-01-01T15:00:00.000Z" },
     { observacion: "a".repeat(4001) },
     { id: "demo-registro-inexistente" },
   ];
@@ -465,6 +466,10 @@ test("guarda, separa fecha del evento y de carga, y edita sin duplicar", () => {
   );
   assert.equal(registrosDePlanta(tras.registros, estado.plantas[0].id).length, 2);
   assert.equal(registrosDeUnidad(tras.registros, estado.unidades[1].id).length, 0);
+  const sinRegistro = reducirDemo(tras, { type: "ELIMINAR_REGISTRO", registroId: registro.id });
+  assert.equal(sinRegistro.registros.length, 1);
+  assert.ok(!sinRegistro.registros.some((item) => item.id === registro.id));
+  assert.equal(reducirDemo(sinRegistro, { type: "ELIMINAR_REGISTRO", registroId: registro.id }), sinRegistro);
   const recargado = normalizarEstadoDemo(JSON.parse(JSON.stringify(tras)));
   assert.equal(recargado.registros.length, 2);
   assert.ok(recargado.registros.every((item) => registroDemoValido(item, recargado)));
@@ -516,6 +521,20 @@ test("prepara unidades con su espacio y lee el formulario local", () => {
   assert.equal(seguimiento.tipo, "profesional");
   assert.deepEqual(seguimiento.opciones, []);
   assert.ok(seguimiento.parametros.includes("ph"));
+});
+
+test("el registro de la demo omite cultivos finalizados", () => {
+  let estado = estadoConCultivo();
+  const unidadFinalizada = estado.unidades[0].id;
+  estado = {
+    ...estado,
+    plantas: estado.plantas.map((planta) =>
+      planta.unidad_cultivo_id === unidadFinalizada ? { ...planta, estado: "finalizada", etapa: "finalizado" } : planta
+    ),
+  };
+  const unidades = unidadesParaRegistro(estado);
+  assert.equal(unidades.some((unidad) => unidad.id === unidadFinalizada), false);
+  assert.equal(unidades.length, estado.unidades.length - 1);
 });
 
 test("registrar desde una planta o unidad preselecciona y vuelve al origen", () => {
@@ -641,17 +660,19 @@ test("el formulario compartido no tiene persistencia propia y producción conser
   assert.ok(!/acciones|supabase|editor-seguimiento/.test(compartido.split("\n").filter((linea) => linea.startsWith("import")).join("\n")));
   assert.match(compartido, /accionGuardar = sinPersistencia/);
   assert.match(compartido, /cargarRegistro = null/);
+  assert.match(compartido, /eliminarRegistro = null/);
   assert.match(compartido, /EditorSeguimiento = null/);
   assert.match(compartido, /registrosHoyControlados = false/);
   assert.match(compartido, /seleccionInicial = null/);
   const produccion = leer("componentes/formulario-crear-registro.js");
   assert.match(
     produccion,
-    /import \{[\s\S]*agendarTarea[\s\S]*guardarRegistro[\s\S]*\} from "@\/app\/registros\/acciones"/
+    /import \{[\s\S]*guardarRegistro[\s\S]*\} from "@\/app\/registros\/acciones"/
   );
   assert.match(produccion, /accionGuardar=\{guardarRegistro\}/);
-  assert.match(produccion, /agendarTarea=\{agendarTarea\}/);
+  assert.match(produccion, /agendarTarea/);
   assert.match(produccion, /cargarRegistro=\{obtenerRegistroCompleto\}/);
+  assert.match(produccion, /eliminarRegistro=\{eliminarRegistro\}/);
   assert.match(produccion, /EditorSeguimiento=\{EditorSeguimiento\}/);
   assert.ok(!/registrosHoyControlados|accionesOcultas/.test(produccion));
   assert.match(produccion, /seleccionInicial=\{unidadInicialId \? \{ unidadId: unidadInicialId \} : null\}/);
@@ -660,6 +681,7 @@ test("el formulario compartido no tiene persistencia propia y producción conser
   const demo = leer("componentes/demo/vista-registros.js");
   assert.match(demo, /accionGuardar=\{guardarRegistroLocal\}/);
   assert.match(demo, /cargarRegistro=\{cargarRegistroLocal\}/);
+  assert.match(demo, /eliminarRegistro=\{eliminarRegistroLocal\}/);
   assert.ok(!/EditorSeguimiento=/.test(demo));
 });
 
@@ -668,7 +690,7 @@ test("el alta de cuenta conserva su formulario y su acción", () => {
   assert.match(alta, /import \{ registrar \} from "@\/app\/acciones\/sesion"/);
   assert.match(alta, /useActionState\(registrar, null\)/);
   assert.match(leer("app/registro/page.js"), /import \{ FormularioRegistro \} from "@\/componentes\/formulario-registro"/);
-  assert.match(leer("componentes/demo/conversion.js"), /href="\/registro"/);
+  assert.match(leer("componentes/demo/acciones-demo.js"), /href="\/registro"/);
 });
 
 test("las pantallas reales de cultivos conservan sus acciones de producción", () => {
@@ -682,7 +704,7 @@ test("las pantallas reales de cultivos conservan sus acciones de producción", (
   assert.match(unidad, /<CabeceraUnidad/);
   const planta = leer("app/cultivos/[id]/unidades/[unidadId]/plantas/[plantaId]/page.js");
   assert.match(planta, /<EtapaProgreso/);
-  assert.match(planta, /<CambiarEtapa /);
+  assert.match(planta, /<CambiarEtapa[\s>]/);
   assert.match(leer("app/cultivos/page.js"), /ContenidoListaEspacios/);
   assert.match(
     leer("componentes/espacios/contenido-lista-espacios.js"),
@@ -695,17 +717,23 @@ test("navegación, landing, conversión e historial usan destinos y textos acord
   assert.ok(!navegacion.includes("lib/navegacion"));
   assert.ok(!/href=/.test(navegacion));
   for (const etiqueta of ["Cultivos", "Registros", "Historial"]) assert.ok(navegacion.includes(`"${etiqueta}"`));
-  const landing = leer("componentes/landing/vista-previa-funcionalidad.js");
+  const landing = [
+    leer("componentes/landing/vista-previa-funcionalidad.js"),
+    leer("componentes/landing/panel-funcionalidad.js"),
+  ].join("\n");
   assert.match(landing, /href="\/demo"/);
-  assert.ok(landing.includes("¿Querés probarlo vos?"));
   assert.ok(landing.includes("Probar demo"));
-  const conversion = leer("componentes/demo/conversion.js");
+  assert.ok(!landing.includes("producto-preview__demo"));
+  assert.match(leer("componentes/demo/vista-registros.js"), /AccionesDemo/);
+  assert.match(leer("componentes/demo/vista-historial.js"), /AccionesDemo/);
+  const conversion = leer("componentes/demo/acciones-demo.js");
   for (const texto of [
-    "¿Te imaginás seguir tus propios cultivos así?",
+    "¿Te gustó la demo?",
+    "Registrate ahora y organizá tu cultivo.",
     "Crear mi cuenta gratis",
-    "Seguir probando",
     'href="/registro"',
-    "Los datos de esta demostración no se transferirán a tu cuenta.",
+    "Reiniciar",
+    "Volver a Enflora",
   ]) {
     assert.ok(conversion.includes(texto), texto);
   }

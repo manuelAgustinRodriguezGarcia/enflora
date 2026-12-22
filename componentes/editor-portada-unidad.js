@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Camera, Images, LoaderCircle, Trash2 } from "lucide-react";
 import {
@@ -17,6 +17,16 @@ import { borrarArchivosSubidos, subirPortadaUnidad } from "@/lib/fotos-subida";
 
 function claveLocal() {
   return globalThis.crypto.randomUUID();
+}
+
+function vistaLocal(item) {
+  const candidata = item?.procesada?.vista || item?.url || "";
+  return typeof candidata === "string" && candidata.startsWith("blob:") ? candidata : "";
+}
+
+function liberarItem(item) {
+  const vista = vistaLocal(item);
+  if (vista) liberarVista({ vista });
 }
 
 // Portada independiente del registro diario: sube a Storage, confirma con RPC y recién ahí borra la anterior.
@@ -40,33 +50,58 @@ export function EditorPortadaUnidad({
   const camara = useRef(null);
   const galeria = useRef(null);
   const router = useRouter();
+  const [, iniciarTransicion] = useTransition();
   const pendiente = guardando || quitando || preparando;
+  const [abiertoVisto, setAbiertoVisto] = useState(abierto);
+  const guardadoOk = Boolean(estadoGuardar?.ok);
+  const quitadoOk = Boolean(estadoQuitar?.ok);
+  const [guardadoVisto, setGuardadoVisto] = useState(guardadoOk);
+  const [quitadoVisto, setQuitadoVisto] = useState(quitadoOk);
+
+  if (abierto !== abiertoVisto) {
+    setAbiertoVisto(abierto);
+    if (!abierto) {
+      setEligiendo(false);
+      setErrorLocal("");
+      setConfirmarQuitar(false);
+    }
+  }
+
+  if (guardadoOk && !guardadoVisto) {
+    setGuardadoVisto(true);
+    setConfirmarQuitar(false);
+    setItems([]);
+  } else if (!guardadoOk && guardadoVisto) {
+    setGuardadoVisto(false);
+  }
+
+  if (quitadoOk && !quitadoVisto) {
+    setQuitadoVisto(true);
+    setConfirmarQuitar(false);
+    setItems([]);
+  } else if (!quitadoOk && quitadoVisto) {
+    setQuitadoVisto(false);
+  }
 
   useEffect(() => {
     onBloqueado?.(pendiente);
   }, [onBloqueado, pendiente]);
 
   useEffect(() => {
-    if (abierto) return;
-    setEligiendo(false);
-    setErrorLocal("");
-    setConfirmarQuitar(false);
-  }, [abierto]);
-
-  useEffect(() => {
-    if (!estadoGuardar?.ok && !estadoQuitar?.ok) return;
+    if (!guardadoOk && !quitadoOk) return;
     router.refresh();
-    setConfirmarQuitar(false);
-    setItems((previo) => {
-      for (const item of previo) liberarVista(item);
-      return [];
-    });
-    subidaRef.current = null;
-  }, [estadoGuardar?.ok, estadoQuitar?.ok, router]);
+  }, [guardadoOk, quitadoOk, router]);
 
   useEffect(() => {
-    if (estadoGuardar?.archivosLimpiados) subidaRef.current = null;
-  }, [estadoGuardar]);
+    if (!guardadoOk && !quitadoOk && !estadoGuardar?.archivosLimpiados) return;
+    subidaRef.current = null;
+  }, [guardadoOk, quitadoOk, estadoGuardar]);
+
+  useEffect(() => {
+    return () => {
+      for (const item of items) liberarItem(item);
+    };
+  }, [items]);
 
   async function seleccionar(evento) {
     const archivo = evento.target.files?.[0];
@@ -80,10 +115,7 @@ export function EditorPortadaUnidad({
     subidaRef.current = null;
 
     const clave = claveLocal();
-    setItems((previo) => {
-      for (const item of previo) liberarVista(item);
-      return [{ clave, url: "", estado: "procesando", nueva: true }];
-    });
+    setItems([{ clave, url: "", estado: "procesando", nueva: true }]);
 
     const resultado = await procesarFoto(archivo);
     if (resultado.error) {
@@ -118,7 +150,9 @@ export function EditorPortadaUnidad({
     datos.set("ruta", subida.ruta);
     datos.set("miniatura", subida.miniatura);
     setPreparando(false);
-    guardar(datos);
+    iniciarTransicion(() => {
+      guardar(datos);
+    });
   }
 
   const error =
@@ -128,14 +162,13 @@ export function EditorPortadaUnidad({
     (estadoGuardar?.archivosLimpiados ? "No se pudo guardar. Volvé a elegir la foto." : "");
 
   const vista = items[0]?.url || urlActual;
-  const ocupado = pendiente;
 
   return (
     <div className="portada-editor">
       <p className="portada-editor__etiqueta">Portada</p>
       <div className="portada-editor__marco">
         <PortadaUnidad url={vista} vertical />
-        {ocupado ? (
+        {pendiente ? (
           <span className="portada-editor__espera" role="status">
             <LoaderCircle className="fotos-selector__giro" strokeWidth={1.75} aria-hidden="true" />
             {guardando || preparando ? "Guardando…" : "Quitando…"}
@@ -153,7 +186,7 @@ export function EditorPortadaUnidad({
           variante="secundario"
           className="boton--ancho"
           aria-expanded={eligiendo}
-          disabled={ocupado}
+          disabled={pendiente}
           onClick={() => setEligiendo((actual) => !actual)}
         >
           <Images strokeWidth={1.75} aria-hidden="true" />
@@ -165,7 +198,7 @@ export function EditorPortadaUnidad({
               type="button"
               variante="secundario"
               className="boton--ancho"
-              disabled={ocupado}
+              disabled={pendiente}
               onClick={() => camara.current?.click()}
             >
               <Camera strokeWidth={1.75} aria-hidden="true" />
@@ -175,7 +208,7 @@ export function EditorPortadaUnidad({
               type="button"
               variante="secundario"
               className="boton--ancho"
-              disabled={ocupado}
+              disabled={pendiente}
               onClick={() => galeria.current?.click()}
             >
               <Images strokeWidth={1.75} aria-hidden="true" />
@@ -188,7 +221,7 @@ export function EditorPortadaUnidad({
             type="button"
             variante="destructivo"
             className="boton--ancho"
-            disabled={ocupado}
+            disabled={pendiente}
             onClick={() => setConfirmarQuitar(true)}
           >
             <Trash2 strokeWidth={1.75} aria-hidden="true" />

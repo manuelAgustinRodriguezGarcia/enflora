@@ -2,16 +2,14 @@
 
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Check, Save } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { transicionVista } from "@/lib/animaciones";
 
 export function PerfilGuardarFlotante({ visible, onGuardar }) {
   const reducido = useReducedMotion();
   const [fase, setFase] = useState("oculto");
 
-  useEffect(() => {
-    if (visible && fase === "oculto") setFase("visible");
-  }, [visible, fase]);
+  if (visible && fase === "oculto") setFase("visible");
 
   const mostrar = fase === "visible" || fase === "guardando" || fase === "exito" || fase === "salida";
   const mostrarCheck = fase === "exito" || fase === "salida";

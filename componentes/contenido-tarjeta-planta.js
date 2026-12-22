@@ -1,5 +1,5 @@
 import { IndicadorEtapa } from "@/componentes/indicador-etapa";
-import { fechaInicioPlanta, formatearFecha } from "@/lib/etapas";
+import { esEtapaFinalizado, fechaInicioPlanta, formatearFecha } from "@/lib/etapas";
 
 export function etiquetaEstadoPlanta(estado) {
   if (estado === "activa") return "Activa";
@@ -8,7 +8,9 @@ export function etiquetaEstadoPlanta(estado) {
 }
 
 export function ContenidoTarjetaPlanta({ planta, datos }) {
-  const dia = Number.isFinite(datos.dia) ? datos.dia : null;
+  const finalizado = esEtapaFinalizado(planta.etapa) || planta.estado === "finalizada";
+  const dia = !finalizado && Number.isFinite(datos?.dia) ? datos.dia : null;
+  const fechaCierre = finalizado ? datos?.inicio || "" : "";
 
   return (
     <>
@@ -27,16 +29,15 @@ export function ContenidoTarjetaPlanta({ planta, datos }) {
           <span className="tarjeta__etiqueta">Método</span>
           <span className="tarjeta__valor">{planta.metodo || "—"}</span>
         </span>
-        {dia === null ? (
+        {finalizado ? (
+          <span className="tarjeta__dato">
+            <span className="tarjeta__etiqueta">Finalizado</span>
+            <span className="tarjeta__valor">{formatearFecha(fechaCierre)}</span>
+          </span>
+        ) : dia === null ? (
           <span className="tarjeta__dato">
             <span className="tarjeta__etiqueta">Inicio</span>
             <span className="tarjeta__valor">{formatearFecha(fechaInicioPlanta(planta))}</span>
-          </span>
-        ) : null}
-        {planta.estado && planta.estado !== "activa" ? (
-          <span className="tarjeta__dato">
-            <span className="tarjeta__etiqueta">Estado</span>
-            <span className="tarjeta__valor">{etiquetaEstadoPlanta(planta.estado)}</span>
           </span>
         ) : null}
         {planta.sustrato ? (

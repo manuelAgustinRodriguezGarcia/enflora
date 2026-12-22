@@ -7,9 +7,11 @@ import { EnlacePerfilCliente } from "@/componentes/enlace-perfil-cliente";
 import { RegistroServiceWorker } from "@/componentes/registro-service-worker";
 import { MarcaEncabezado } from "@/componentes/marca-encabezado";
 import { AjusteTecladoViewport } from "@/componentes/ajuste-teclado-viewport";
-import { AnfitrionGuias } from "@/componentes/guias/anfitrion-guias";
-import { GUIAS_ACTIVAS } from "@/lib/guias/activas";
 import { BottomNav } from "@/componentes/bottom-nav";
+import { SidebarApp } from "@/componentes/sidebar-app";
+import { BannerPublicitario } from "@/componentes/banner-publicitario";
+import { BannerSecciones } from "@/componentes/banner-secciones";
+import { IntersticialPublicitario } from "@/componentes/intersticial-publicitario";
 import { ClaseCuerpo } from "@/componentes/clase-cuerpo";
 import { ModalAccesoPrelanzamiento } from "@/componentes/modal-acceso-prelanzamiento";
 import { ProveedorGuardSalidaFlora } from "@/componentes/flora/proveedor-guard-salida-flora";
@@ -20,8 +22,9 @@ import { esRutaPanelAdmin } from "@/lib/admin/secciones";
 import { SCRIPT_ENTRADA_PWA } from "@/lib/pwa-entrada";
 import { DESCRIPCION_INICIO, NOMBRE_MARCA } from "@/lib/seo";
 import { configuracionLista } from "@/lib/supabase/configuracion";
-import { muestraEstadoNotificaciones } from "@/lib/perfil/notificaciones-visibles";
-import { obtenerSesionRapida } from "@/lib/supabase/servidor";
+import { superficieBannerSeccion } from "@/lib/promociones";
+import { cargarBannerCultivos } from "@/lib/publicidad/selector";
+import { crearClienteServidor, obtenerSesionRapida } from "@/lib/supabase/servidor";
 import "@/estilos/principal.scss";
 
 const inter = Inter({
@@ -94,10 +97,23 @@ function claseInicial(ruta) {
   return "";
 }
 
+async function BannerSeccionesCarga({ usuarioId }) {
+  const supabase = await crearClienteServidor();
+  const banners = await cargarBannerCultivos({ supabase, usuarioId });
+  if (!Array.isArray(banners.campañas) || banners.campañas.length === 0) return null;
+  return (
+    <BannerSecciones>
+      <BannerPublicitario campañas={banners.campañas} sutil={banners.sutil === true} />
+    </BannerSecciones>
+  );
+}
+
 export default async function Layout({ children }) {
   const ruta = (await headers()).get("x-enflora-ruta") || "";
   const esDemo = esRutaDemo(ruta);
-  const esShellPublico = ruta === "/" || ruta.startsWith("/expo-cannabis/") || esDemo || esRutaPanelAdmin(ruta);
+  const esCompartir = ruta === "/compartir" || ruta.startsWith("/compartir/");
+  const esShellPublico =
+    ruta === "/" || ruta.startsWith("/expo-cannabis/") || esDemo || esRutaPanelAdmin(ruta) || esCompartir;
   const conSupabase = configuracionLista();
   const usuario = !esShellPublico && conSupabase ? await obtenerSesionRapida() : null;
   const bloqueado = usuarioBloqueadoPrelanzamiento(usuario, ruta);
@@ -114,35 +130,45 @@ export default async function Layout({ children }) {
         <RegistroServiceWorker />
         <ProveedorMotion>
           <ProveedorGuardSalidaFlora>
-          <header className="encabezado" inert={bloqueado || undefined}>
-            <MarcaEncabezado
-              alt={NOMBRE_MARCA}
-              href={usuario && !bloqueado && !esDemo ? RUTA_INICIO : "/"}
-            />
-            <div className="encabezado__acciones">
-              {conSupabase ? (
-                <BotonNotificaciones
-                  oculto={bloqueado}
-                  estadoTecnico={muestraEstadoNotificaciones(usuario?.email)}
-                />
-              ) : null}
-              {conSupabase && !bloqueado ? (
-                usuario ? (
-                  <Suspense fallback={<EnlacePerfilCliente />}>
-                    <EnlacePerfil usuarioId={usuario.id} email={usuario.email} />
+            <a className="app-saltar" href="#contenido-principal">
+              Saltar al contenido
+            </a>
+            <div className="app-marco">
+              {conSupabase && !esCompartir ? <SidebarApp oculto={bloqueado} /> : null}
+              {esCompartir ? null : (
+                <header className="encabezado" inert={bloqueado || undefined}>
+                  <MarcaEncabezado
+                    alt={NOMBRE_MARCA}
+                    href={usuario && !bloqueado && !esDemo ? RUTA_INICIO : "/"}
+                  />
+                  <div className="encabezado__acciones">
+                    {conSupabase ? (
+                      <BotonNotificaciones oculto={bloqueado} />
+                    ) : null}
+                    {conSupabase && !bloqueado ? (
+                      usuario ? (
+                        <Suspense fallback={<EnlacePerfilCliente />}>
+                          <EnlacePerfil usuarioId={usuario.id} email={usuario.email} />
+                        </Suspense>
+                      ) : (
+                        <EnlacePerfilCliente consultar />
+                      )
+                    ) : null}
+                  </div>
+                </header>
+              )}
+              <main className="pagina" id="contenido-principal" inert={bloqueado || undefined}>
+                {conSupabase && usuario && !bloqueado && !esDemo && !esCompartir && !esShellPublico && superficieBannerSeccion(ruta) ? (
+                  <Suspense fallback={null}>
+                    <BannerSeccionesCarga usuarioId={usuario.id} />
                   </Suspense>
-                ) : (
-                  <EnlacePerfilCliente consultar />
-                )
-              ) : null}
+                ) : null}
+                {children}
+              </main>
             </div>
-          </header>
-          <main className="pagina" inert={bloqueado || undefined}>
-            {children}
-          </main>
-          {conSupabase ? <BottomNav oculto={bloqueado} /> : null}
-          {GUIAS_ACTIVAS && conSupabase && usuario && !bloqueado && !esDemo ? <AnfitrionGuias usuarioId={usuario.id} /> : null}
-          <ModalAccesoPrelanzamiento abierto={bloqueado} />
+            {conSupabase && !esCompartir ? <BottomNav oculto={bloqueado} /> : null}
+            {conSupabase && usuario && !bloqueado && !esDemo && !esCompartir ? <IntersticialPublicitario /> : null}
+            <ModalAccesoPrelanzamiento abierto={bloqueado} />
           </ProveedorGuardSalidaFlora>
         </ProveedorMotion>
       </body>

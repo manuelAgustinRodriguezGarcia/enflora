@@ -24,5 +24,5 @@ test("si .420 ya es el nombre, ofrece el siguiente", () => {
 });
 
 test("el aviso de nombre ocupado es el de la pantalla", () => {
-  assert.equal(MENSAJE_USUARIO_OCUPADO, "Uy, alguien ya tiene este nombre de usuario!");
+  assert.equal(MENSAJE_USUARIO_OCUPADO, "¡Uy, alguien ya tiene este nombre de usuario!");
 });

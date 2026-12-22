@@ -1,23 +1,35 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useState, useTransition } from "react";
 import { salir } from "@/app/acciones/sesion";
 import { Boton } from "@/componentes/boton";
 import { ModalConfirmacion } from "@/componentes/modal-confirmacion";
 import { desvincularInstalacionActual } from "@/lib/push/cliente-dispositivo";
-import { limpiarGuiasLocales } from "@/lib/guias/persistencia";
 
 export function CerrarSesion({ className = "perfil__salir" }) {
   const [abierto, setAbierto] = useState(false);
   const [cerrando, setCerrando] = useState(false);
+  const [vioPendiente, setVioPendiente] = useState(false);
   const [, accion, pendiente] = useActionState(salir, null);
+  const [, iniciarTransicion] = useTransition();
+
+  if (pendiente && !vioPendiente) setVioPendiente(true);
+  if (!pendiente && vioPendiente && cerrando) {
+    setVioPendiente(false);
+    setCerrando(false);
+  }
 
   async function confirmar() {
     if (cerrando || pendiente) return;
     setCerrando(true);
-    limpiarGuiasLocales();
-    await desvincularInstalacionActual();
-    accion();
+    try {
+      await desvincularInstalacionActual();
+      iniciarTransicion(() => {
+        accion();
+      });
+    } catch {
+      setCerrando(false);
+    }
   }
 
   return (

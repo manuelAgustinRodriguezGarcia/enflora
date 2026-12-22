@@ -781,29 +781,6 @@ html:has(.demo-nav) {
   }
 }
 
-.demo-conversion {
-  gap: 0.75rem;
-
-  &:hover {
-    border-color: var(--color-border);
-  }
-
-  &__titulo {
-    margin: 0;
-    color: var(--color-primary);
-    font-family: var(--font-identidad);
-    font-size: var(--font-size-card);
-    font-weight: var(--font-weight-card);
-  }
-
-  &__texto {
-    margin: 0;
-    color: var(--color-text);
-    font-size: var(--font-size-body-small);
-    line-height: 1.45;
-  }
-}
-
 .demo-limite {
   align-items: flex-start;
 }

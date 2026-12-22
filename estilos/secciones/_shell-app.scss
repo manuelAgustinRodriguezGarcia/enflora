@@ -1,0 +1,148 @@
+.app-marco {
+  display: contents;
+}
+
+@media (min-width: 64rem) {
+  body:has(.app-sidebar) {
+    --sidebar-ancho: 15.25rem;
+    --sidebar-ancho-amplio: 16.25rem;
+    --app-padding-inline: 1.5rem;
+    --bottom-nav-margen-inferior: 0px;
+    --space-bottom-nav: calc(1.5rem + env(safe-area-inset-bottom, 0px));
+    --enflora-altura-barra-inferior: env(safe-area-inset-bottom, 0px);
+    --enflora-anclaje-inferior: calc(var(--enflora-teclado-inferior) + var(--enflora-altura-barra-inferior));
+    --enflora-fab-offset-bottom: calc(1.15rem + env(safe-area-inset-bottom, 0px));
+    overflow-x: clip;
+  }
+
+  body:has(.app-sidebar) .app-marco {
+    display: grid;
+    grid-template-columns: var(--sidebar-ancho) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    min-height: 100dvh;
+  }
+
+  body:has(.app-sidebar) .app-sidebar {
+    grid-column: 1;
+    grid-row: 1 / -1;
+  }
+
+  body:has(.app-sidebar) .encabezado {
+    grid-column: 2;
+    grid-row: 1;
+    padding-inline: var(--app-padding-inline);
+    background: var(--color-background);
+    border-bottom: 1px solid var(--color-border);
+    color: var(--brand-dark);
+
+    .encabezado__marca {
+      display: none;
+    }
+
+    .encabezado__acciones {
+      margin-left: auto;
+    }
+
+    .encabezado__notificaciones {
+      color: var(--brand-dark);
+
+      &:hover:not(:disabled) {
+        background: var(--surface-green);
+        color: var(--brand-dark);
+      }
+    }
+  }
+
+  body:has(.app-sidebar) .pagina {
+    grid-column: 2;
+    grid-row: 2;
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+    margin: 0;
+    padding: 1.5rem var(--app-padding-inline) var(--space-bottom-nav);
+  }
+
+  body:has(.app-sidebar) .bottom-nav:not(.demo-nav) {
+    display: none;
+  }
+
+  body:has(.app-sidebar):has(.bottom-nav:not(.demo-nav)) .pagina {
+    padding-bottom: var(--space-bottom-nav);
+  }
+
+  body:has(.app-sidebar):has(.bottom-nav:not(.demo-nav))
+    .pagina:not(:has(.flora-chat-app-pagina)):not(:has(.flora-soluciones-pagina)):not(:has(.flora-soluciones-detalle)):not(
+      :has(.galeria-flora)
+    ) {
+    padding-inline: var(--app-padding-inline);
+  }
+
+  body:has(.app-sidebar) .pagina:has(.flora-chat-app-pagina) {
+    padding: 0;
+    min-height: calc(100dvh - 4.5rem);
+    height: calc(100dvh - 4.5rem);
+  }
+
+  body:has(.app-sidebar) .flora-chat-app__dock {
+    left: calc(var(--sidebar-ancho) + (100vw - var(--sidebar-ancho)) / 2);
+    right: auto;
+  }
+
+  body:has(.app-sidebar) .flora-chat-app__pill-guardado {
+    left: calc(var(--sidebar-ancho) + (100vw - var(--sidebar-ancho)) / 2);
+  }
+
+  body:has(.app-sidebar) .flora-chat-app__fab-nuevo {
+    right: max(
+      1rem,
+      calc((100vw - var(--sidebar-ancho) - min(100vw - var(--sidebar-ancho) - 1rem, 40rem)) / 2 + 0.65rem)
+    );
+  }
+
+  body:has(.app-sidebar) .flora-modal-fotos,
+  body:has(.app-sidebar) .flora-modal-fotos__fondo,
+  body:has(.app-sidebar) .flora-modal-fotos__contenedor,
+  body:has(.app-sidebar) .modal__fondo,
+  body:has(.app-sidebar) .modal__vista,
+  body:has(.app-sidebar) .visor-fotos__fondo,
+  body:has(.app-sidebar) .visor-fotos__vista,
+  body:has(.app-sidebar) .intersticial {
+    left: var(--sidebar-ancho);
+  }
+
+  body:has(.app-sidebar) .flora-soluciones {
+    padding-bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  body:has(.app-sidebar) .promo-modal {
+    left: auto;
+    right: max(0.75rem, env(safe-area-inset-right, 0px));
+    bottom: calc(1.15rem + env(safe-area-inset-bottom, 0px));
+    width: min(26rem, calc(100vw - var(--sidebar-ancho) - 1.5rem));
+  }
+
+  body:has(.app-sidebar) .mensaje-interno {
+    left: calc(var(--sidebar-ancho) + max(0.75rem, env(safe-area-inset-left, 0px)));
+  }
+
+  body:has(.app-sidebar) .perfil__guardar {
+    right: max(var(--app-padding-inline), env(safe-area-inset-right, 0px));
+  }
+
+  body:has(.app-sidebar) .seleccion-plantas__barra {
+    left: calc(50% + (var(--sidebar-ancho) / 2));
+    width: min(40rem, calc(100vw - var(--sidebar-ancho) - 2 * var(--app-padding-inline)));
+  }
+
+  body:has(.app-sidebar) .auth__aviso--clave {
+    left: calc(50% + (var(--sidebar-ancho) / 2));
+  }
+
+  @media (min-width: 90rem) {
+    body:has(.app-sidebar) {
+      --sidebar-ancho: var(--sidebar-ancho-amplio);
+      --app-padding-inline: 2rem;
+    }
+  }
+}

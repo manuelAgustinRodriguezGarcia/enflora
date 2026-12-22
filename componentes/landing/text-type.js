@@ -1,6 +1,6 @@
 "use client";
 
-import { createElement, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { gsap } from "gsap";
 import "./text-type.css";
 
@@ -74,6 +74,7 @@ export default function TextType({
   const caretPosition = useRef(null);
   const placeCursor = useRef(() => {});
   const typingDoneRef = useRef(false);
+  const fraseNotificada = useRef(-1);
   const onSentenceCompleteRef = useRef(onSentenceComplete);
   const onTypingCompleteRef = useRef(onTypingComplete);
 
@@ -96,11 +97,20 @@ export default function TextType({
     onTypingCompleteRef.current = onTypingComplete;
   }, [onTypingComplete]);
 
-  useEffect(() => {
-    typingDoneRef.current = false;
+  const [textoVisto, setTextoVisto] = useState(textKey);
+  const [fraseCerrada, setFraseCerrada] = useState(-1);
+  if (textoVisto !== textKey) {
+    setTextoVisto(textKey);
     setCount(0);
     setIsDeleting(false);
     setTextIndex(0);
+    setFraseCerrada(-1);
+  } else if (!isDeleting && shown > 0 && fraseCerrada !== -1) {
+    setFraseCerrada(-1);
+  }
+
+  useEffect(() => {
+    typingDoneRef.current = false;
   }, [textKey]);
 
   useEffect(() => {
@@ -215,11 +225,6 @@ export default function TextType({
       } else {
         wait(deletingSpeed, () => setCount(shown - 1));
       }
-    } else {
-      onSentenceCompleteRef.current?.(textArray[index], index);
-      typingDoneRef.current = false;
-      setIsDeleting(false);
-      setTextIndex((index + 1) % textArray.length);
     }
 
     return () => clearTimeout(timeout);
@@ -249,6 +254,24 @@ export default function TextType({
     [typeEffect, reduceMotion],
   );
 
+  const fraseBorrada = textoVisto === textKey && isVisible && isDeleting && shown === 0;
+  if (fraseBorrada && fraseCerrada !== index) {
+    setFraseCerrada(index);
+    setIsDeleting(false);
+    setTextIndex((index + 1) % textArray.length);
+  }
+
+  useEffect(() => {
+    if (fraseCerrada < 0) {
+      fraseNotificada.current = -1;
+      return;
+    }
+    if (fraseNotificada.current === fraseCerrada) return;
+    fraseNotificada.current = fraseCerrada;
+    onSentenceCompleteRef.current?.(textArray[fraseCerrada] || "", fraseCerrada);
+    typingDoneRef.current = false;
+  }, [fraseCerrada, textArray]);
+
   const start = reverseMode ? total - shown : 0;
   const correct = chars.slice(start, start + shown).map((char, i) => (
     <span key={`${start + i}-${char}`} ref={animateChar} className="text-type__char">
@@ -266,31 +289,31 @@ export default function TextType({
   const hideCursor = hideCursorWhileTyping && typing;
   const customCursorColor = cursorColor && cursorColor !== "currentColor" ? { color: cursorColor } : undefined;
 
-  return createElement(
-    Component,
-    {
-      ref: containerRef,
-      className: `text-type ${className}`.trim(),
-      style: { color },
-      ...props,
-    },
-    <span className="text-type__sr">{textArray.join(" ")}</span>,
-    <span aria-hidden="true">
-      {reverseMode && caret}
-      {correct}
-      {!reverseMode && caret}
-    </span>,
-    showCursor ? (
-      <span
-        ref={cursorRef}
-        aria-hidden="true"
-        className={`text-type__cursor text-type__cursor--${cursorStyle} ${hideCursor ? "text-type__cursor--hidden" : ""} ${cursorClassName}`.trim()}
-        style={customCursorColor}
-      >
-        <span ref={blinkRef} className="text-type__blink">
-          {cursorStyle === "character" ? cursorCharacter : <span className="text-type__shape" />}
-        </span>
+  return (
+    <Component
+      ref={containerRef}
+      className={`text-type ${className}`.trim()}
+      style={{ color }}
+      {...props}
+    >
+      <span className="text-type__sr">{textArray.join(" ")}</span>
+      <span aria-hidden="true">
+        {reverseMode && caret}
+        {correct}
+        {!reverseMode && caret}
       </span>
-    ) : null,
+      {showCursor ? (
+        <span
+          ref={cursorRef}
+          aria-hidden="true"
+          className={`text-type__cursor text-type__cursor--${cursorStyle} ${hideCursor ? "text-type__cursor--hidden" : ""} ${cursorClassName}`.trim()}
+          style={customCursorColor}
+        >
+          <span ref={blinkRef} className="text-type__blink">
+            {cursorStyle === "character" ? cursorCharacter : <span className="text-type__shape" />}
+          </span>
+        </span>
+      ) : null}
+    </Component>
   );
 }

@@ -2,7 +2,14 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { estadoPorEtapa, fechaHoy, filasDeHistorial, validarEtapaInicial } from "@/lib/etapas";
+import {
+  estadoPorEtapa,
+  fechaHoy,
+  fechaInicioConEtapas,
+  fechaValida,
+  filasDeHistorial,
+  validarEtapaInicial,
+} from "@/lib/etapas";
 import { guardarMetodosPersonalizados } from "@/lib/metodos-usuario";
 import { configuracionLista } from "@/lib/supabase/configuracion";
 import { crearClienteServidor, obtenerSesionRapida } from "@/lib/supabase/servidor";
@@ -10,8 +17,11 @@ import { borrarArchivos } from "@/lib/fotos-servidor";
 import { rutaFotoValida, rutaPerteneceAUsuario } from "@/lib/fotos";
 import { validarAltaPlantasEnUnidad } from "@/lib/flora-beneficios-plantas-servidor";
 import { aplicarVinculoGenetica, actualizarPlanta, insertarPlantas } from "@/lib/geneticas/plantas";
-import { datosTipoUnidad, MAXIMO_PLANTAS, MAXIMO_UNIDADES } from "@/lib/unidades";
-import { bloqueoPorCiclosDeUnidad, textoErrorBorrado } from "@/lib/eliminar-cultivo";
+import { datosTipoUnidad, MAXIMO_PLANTAS, MAXIMO_UNIDADES, siguienteNumeroDeCiclo } from "@/lib/unidades";
+import { bloqueoPorCiclosDeUnidad, bloqueoPorHistorialDeUnidad, textoErrorBorrado } from "@/lib/eliminar-cultivo";
+import { asegurarCierresUnidad, congelarIdentidadCierreUnidad } from "@/app/cultivos/comparar/acciones";
+import { cierreTieneGeneracionPosterior, hrefFichaCultivo } from "@/lib/generaciones-cultivo";
+import { esUuid } from "@/lib/historial-registros";
 
 const MAXIMO_PLANTAS_POR_ALTA = MAXIMO_PLANTAS;
 
@@ -61,8 +71,14 @@ export async function crearPlantas(_estado, formulario) {
     }
     const errorEtapa = validarEtapaInicial(etapa, fechaInicioEtapa);
     if (errorEtapa) return { error: errorEtapa };
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(fechaInicio)) {
+    if (fechaInicioEtapa > fechaHoy()) {
+      return { error: "La fecha de inicio de la etapa no puede ser futura." };
+    }
+    if (!fechaValida(fechaInicio)) {
       return { error: "La fecha de inicio no es válida." };
+    }
+    if (fechaInicio > fechaHoy()) {
+      return { error: "La fecha de inicio no puede ser futura." };
     }
 
     plantas.push({
@@ -92,9 +108,12 @@ export async function crearPlantas(_estado, formulario) {
   const cupo = await validarAltaPlantasEnUnidad(supabase, user.id, unidadId, lista.length);
   if (!cupo.ok) return { error: cupo.error };
 
+  await asegurarCierresUnidad(unidadId);
+  await congelarIdentidadCierreUnidad(unidadId);
+
   const { data: existentes, error: errorNumeros } = await supabase
     .from("plantas")
-    .select("numero")
+    .select("numero, estado")
     .eq("unidad_cultivo_id", unidadId);
 
   if (errorNumeros) return { error: "No se pudieron crear las plantas." };
@@ -109,10 +128,7 @@ export async function crearPlantas(_estado, formulario) {
   const vinculadas = await aplicarVinculoGenetica(supabase, user.id, plantas);
   if (vinculadas.error) return { error: vinculadas.error };
 
-  let numero = 0;
-  for (const fila of existentes || []) {
-    if (fila.numero > numero) numero = fila.numero;
-  }
+  let numero = siguienteNumeroDeCiclo(existentes || []) - 1;
 
   const origenes = [];
   const filas = vinculadas.plantas.map((planta) => {
@@ -132,7 +148,9 @@ export async function crearPlantas(_estado, formulario) {
       metodo: planta.metodo || null,
       sustrato: planta.sustrato || null,
       etapa: planta.etapa,
-      fecha_inicio: planta.fechaInicio,
+      fecha_inicio:
+        fechaInicioConEtapas(planta.fechaInicio, [{ fecha_inicio: planta.fechaInicioEtapa }]) ||
+        planta.fechaInicio,
       estado: estadoPorEtapa(planta.etapa),
     };
   });
@@ -153,6 +171,7 @@ export async function crearPlantas(_estado, formulario) {
   }
 
   revalidatePath("/cultivos");
+  revalidatePath("/inicio");
   revalidatePath(`/cultivos/${unidad.espacio_id}`);
   revalidatePath(rutaUnidad(unidad.espacio_id, unidadId));
   redirect(rutaUnidad(unidad.espacio_id, unidadId));
@@ -176,8 +195,11 @@ export async function editarPlanta(_estado, formulario) {
     return { error: "El estado es obligatorio.", ...datos };
   }
   if (!unidadId) return { error: "Seleccioná una unidad.", ...datos };
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(fechaInicio)) {
+  if (!fechaValida(fechaInicio)) {
     return { error: "La fecha de inicio no es válida.", ...datos };
+  }
+  if (fechaInicio > fechaHoy()) {
+    return { error: "La fecha de inicio no puede ser futura.", ...datos };
   }
   if (formulario.get("metodo_incompleto") === "si" || metodo === "otro") {
     return { error: "Escribí el nombre del método.", ...datos };
@@ -211,6 +233,20 @@ export async function editarPlanta(_estado, formulario) {
 
   if (!actual) return { error: "No se encontró la planta.", ...datos };
 
+  const { data: etapasPlanta } = await supabase
+    .from("historial_etapas")
+    .select("fecha_inicio")
+    .eq("planta_id", plantaId)
+    .order("fecha_inicio", { ascending: true })
+    .limit(1);
+  const inicioPrimeraEtapa = String(etapasPlanta?.[0]?.fecha_inicio || "").slice(0, 10);
+  if (inicioPrimeraEtapa && fechaInicio > inicioPrimeraEtapa) {
+    return {
+      error: "La fecha de inicio no puede ser posterior al inicio de la primera etapa.",
+      ...datos,
+    };
+  }
+
   let numero = actual.numero;
   if (actual.unidad_cultivo_id !== unidadId) {
     const cupo = await validarAltaPlantasEnUnidad(supabase, user.id, unidadId, 1);
@@ -218,15 +254,11 @@ export async function editarPlanta(_estado, formulario) {
 
     const { data: existentes, error: errorNumeros } = await supabase
       .from("plantas")
-      .select("numero")
+      .select("numero, estado")
       .eq("unidad_cultivo_id", unidadId);
 
     if (errorNumeros) return { error: "No se pudo editar la planta.", ...datos };
-    numero = 0;
-    for (const fila of existentes || []) {
-      if (fila.numero > numero) numero = fila.numero;
-    }
-    numero += 1;
+    numero = siguienteNumeroDeCiclo(existentes || []);
   }
 
   const errorMetodos = await guardarMetodosPersonalizados(supabase, user.id, [metodo]);
@@ -249,6 +281,11 @@ export async function editarPlanta(_estado, formulario) {
   });
 
   if (error || !data?.length) return { error: "No se pudo editar la planta.", ...datos };
+
+  await asegurarCierresUnidad(unidadId);
+  if (unidadAnteriorId && unidadAnteriorId !== unidadId) {
+    await asegurarCierresUnidad(unidadAnteriorId);
+  }
 
   revalidatePath("/cultivos");
   if (unidadAnterior?.espacio_id) {
@@ -300,6 +337,7 @@ export async function cambiarEtapa(_estado, formulario) {
   if (!plantaId || !unidadId || !espacioId) return { error: "No se encontró la planta.", ...datos };
   const errorEtapa = validarEtapaInicial(etapa, fecha);
   if (errorEtapa) return { error: errorEtapa, ...datos };
+  if (fecha > fechaHoy()) return { error: "La fecha de inicio de la etapa no puede ser futura.", ...datos };
 
   const acceso = await sesion();
   if (acceso.error) return { error: acceso.error, ...datos };
@@ -321,7 +359,10 @@ export async function cambiarEtapa(_estado, formulario) {
 
   if (error) return { error: mensajeCambio(error), ...datos };
 
+  await asegurarCierresUnidad(unidadId);
+
   revalidatePath("/cultivos");
+  revalidatePath("/cultivos/comparar");
   revalidatePath(`/cultivos/${espacioId}`);
   revalidatePath(rutaUnidad(espacioId, unidadId));
   revalidatePath(`/cultivos/${espacioId}/unidades/${unidadId}/plantas/${plantaId}`);
@@ -341,6 +382,7 @@ export async function cambiarEtapaMasiva(_estado, formulario) {
 
   const errorEtapa = validarEtapaInicial(etapa, fecha);
   if (errorEtapa) return { error: errorEtapa, ...datos };
+  if (fecha > fechaHoy()) return { error: "La fecha de inicio de la etapa no puede ser futura.", ...datos };
 
   const acceso = await sesion();
   if (acceso.error) return { error: acceso.error, ...datos };
@@ -363,7 +405,10 @@ export async function cambiarEtapaMasiva(_estado, formulario) {
 
   if (error) return { error: mensajeCambio(error), ...datos };
 
+  await asegurarCierresUnidad(unidadId);
+
   revalidatePath("/cultivos");
+  revalidatePath("/cultivos/comparar");
   revalidatePath(`/cultivos/${espacioId}`);
   revalidatePath(rutaUnidad(espacioId, unidadId));
 
@@ -385,6 +430,17 @@ export async function eliminarPlanta(_estado, formulario) {
   const acceso = await sesion();
   if (acceso.error) return { error: acceso.error };
 
+  await asegurarCierresUnidad(unidadId);
+
+  const { data: vinculoCierre } = await acceso.supabase
+    .from("cierre_cultivo_plantas")
+    .select("id")
+    .eq("planta_id", plantaId)
+    .maybeSingle();
+  if (vinculoCierre?.id) {
+    return { error: "No se puede eliminar una planta de un cultivo finalizado." };
+  }
+
   const { data, error } = await acceso.supabase
     .from("plantas")
     .delete()
@@ -394,14 +450,21 @@ export async function eliminarPlanta(_estado, formulario) {
 
   if (error || !data?.length) return { error: "No se pudo eliminar la planta." };
 
+  await asegurarCierresUnidad(unidadId);
+
   revalidatePath("/cultivos");
-  if (espacioId) revalidatePath(`/cultivos/${espacioId}`);
+  revalidatePath("/cultivos/comparar");
+  if (espacioId) {
+    revalidatePath(`/cultivos/${espacioId}`);
+    revalidatePath(`/cultivos/${espacioId}/unidades/${unidadId}`);
+  }
   redirect(espacioId ? rutaUnidad(espacioId, unidadId) : "/cultivos");
 }
 
 export async function editarUnidad(_estado, formulario) {
   const unidadId = String(formulario.get("unidad_id") || "").trim();
   const espacioId = String(formulario.get("espacio_id") || "").trim();
+  const cierreId = String(formulario.get("cierre_id") || "").trim();
   const nombre = String(formulario.get("nombre") || "").trim();
   const tipo = String(formulario.get("tipo") || "").trim();
   const tipoPersonalizado = String(formulario.get("tipo_personalizado") || "").trim();
@@ -409,6 +472,7 @@ export async function editarUnidad(_estado, formulario) {
 
   if (!nombre) return { error: "El nombre es obligatorio.", ...datos };
   if (!unidadId || !espacioId) return { error: "No se encontró la unidad.", ...datos };
+  if (cierreId && !esUuid(cierreId)) return { error: "No se encontró el cultivo terminado.", ...datos };
 
   const acceso = await sesion();
   if (acceso.error) return { error: acceso.error, ...datos };
@@ -424,29 +488,73 @@ export async function editarUnidad(_estado, formulario) {
   const tipoUnidad = datosTipoUnidad(espacio.tipo, tipo, tipoPersonalizado);
   if (tipoUnidad.error) return { error: tipoUnidad.error, ...datos };
 
-  const { data: hermanas, error: errorHermanas } = await acceso.supabase
-    .from("unidades_cultivo")
-    .select("id, tipo")
-    .eq("espacio_id", espacioId);
+  let hayPosterior = false;
+  if (cierreId) {
+    const { data: cierre } = await acceso.supabase
+      .from("cierres_cultivo")
+      .select("id, unidad_cultivo_id, fecha_inicio, fecha_fin")
+      .eq("id", cierreId)
+      .eq("usuario_id", acceso.user.id)
+      .maybeSingle();
+    if (!cierre || cierre.unidad_cultivo_id !== unidadId) {
+      return { error: "No se encontró el cultivo terminado.", ...datos };
+    }
 
-  if (errorHermanas) return { error: "No se pudo editar la unidad.", ...datos };
+    const [{ data: plantasUnidad }, { data: cierresUnidad }] = await Promise.all([
+      acceso.supabase.from("plantas").select("id, estado").eq("unidad_cultivo_id", unidadId),
+      acceso.supabase
+        .from("cierres_cultivo")
+        .select("id, fecha_inicio, fecha_fin")
+        .eq("unidad_cultivo_id", unidadId),
+    ]);
+    hayPosterior = cierreTieneGeneracionPosterior(cierre, {
+      cierresUnidad: cierresUnidad || [],
+      hayActivas: (plantasUnidad || []).some((planta) => planta.estado !== "finalizada"),
+    });
+  }
 
-  const { data, error } = await acceso.supabase
-    .from("unidades_cultivo")
-    .update({
-      nombre,
-      tipo: tipoUnidad.tipo,
-      tipo_personalizado: tipoUnidad.tipo_personalizado,
-    })
-    .eq("id", unidadId)
-    .eq("espacio_id", espacioId)
-    .select("id");
+  if (hayPosterior) {
+    const { error: errorCierre } = await acceso.supabase.rpc("guardar_identidad_cierre_cultivo", {
+      p_cierre_id: cierreId,
+      p_nombre_unidad: nombre,
+      p_tipo_unidad: tipoUnidad.tipo,
+      p_tipo_personalizado: tipoUnidad.tipo_personalizado,
+    });
+    if (errorCierre) return { error: "No se pudo editar el cultivo finalizado.", ...datos };
+  } else {
+    const { data: hermanas, error: errorHermanas } = await acceso.supabase
+      .from("unidades_cultivo")
+      .select("id, tipo")
+      .eq("espacio_id", espacioId);
 
-  if (error || !data?.length) return { error: "No se pudo editar la unidad.", ...datos };
+    if (errorHermanas) return { error: "No se pudo editar la unidad.", ...datos };
+
+    const { data, error } = await acceso.supabase
+      .from("unidades_cultivo")
+      .update({
+        nombre,
+        tipo: tipoUnidad.tipo,
+        tipo_personalizado: tipoUnidad.tipo_personalizado,
+      })
+      .eq("id", unidadId)
+      .eq("espacio_id", espacioId)
+      .select("id");
+
+    if (error || !data?.length) return { error: "No se pudo editar la unidad.", ...datos };
+
+    if (cierreId) {
+      await acceso.supabase.rpc("guardar_identidad_cierre_cultivo", {
+        p_cierre_id: cierreId,
+        p_nombre_unidad: nombre,
+        p_tipo_unidad: tipoUnidad.tipo,
+        p_tipo_personalizado: tipoUnidad.tipo_personalizado,
+      });
+    }
+  }
 
   revalidatePath(`/cultivos/${espacioId}`);
   revalidatePath(rutaUnidad(espacioId, unidadId));
-  redirect(rutaUnidad(espacioId, unidadId));
+  redirect(hrefFichaCultivo({ espacioId, unidadId, cierreId }));
 }
 
 function rutasPortadaValidas(ruta, miniatura, usuarioId, unidadId) {
@@ -552,6 +660,9 @@ export async function eliminarUnidad(_estado, formulario) {
   const bloqueo = await bloqueoPorCiclosDeUnidad(acceso.supabase, unidadId, espacioId);
   if (bloqueo) return bloqueo;
 
+  const bloqueoHistorial = await bloqueoPorHistorialDeUnidad(acceso.supabase, unidadId);
+  if (bloqueoHistorial) return bloqueoHistorial;
+
   const { data, error } = await acceso.supabase
     .from("unidades_cultivo")
     .delete()
@@ -632,6 +743,9 @@ export async function agregarUnidad(_estado, formulario) {
     if (metodo === "otro") return { error: "Escribí el nombre del método." };
     const errorEtapa = validarEtapaInicial(etapa, fechaInicioEtapa);
     if (errorEtapa) return { error: errorEtapa };
+    if (fechaInicioEtapa > fechaHoy()) {
+      return { error: "La fecha de inicio de la etapa no puede ser futura." };
+    }
     filas.push({
       genetica: String(planta?.genetica || "").trim(),
       geneticaId: String(planta?.geneticaId || "").trim(),
@@ -686,7 +800,7 @@ export async function agregarUnidad(_estado, formulario) {
       metodo: planta.metodo || null,
       sustrato: planta.sustrato || null,
       etapa: planta.etapa,
-      fecha_inicio: hoy,
+      fecha_inicio: fechaInicioConEtapas(hoy, [{ fecha_inicio: planta.fechaInicioEtapa }]) || hoy,
       estado: estadoPorEtapa(planta.etapa),
     };
   });
@@ -721,6 +835,7 @@ export async function agregarUnidad(_estado, formulario) {
   }
 
   revalidatePath("/cultivos");
+  revalidatePath("/inicio");
   revalidatePath(`/cultivos/${espacioId}`);
   redirect(`/cultivos/${espacioId}`);
 }

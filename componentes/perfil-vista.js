@@ -2,17 +2,15 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
+import { AvisoCambiosPerfil } from "@/componentes/aviso-cambios-perfil";
 import { CerrarSesion } from "@/componentes/cerrar-sesion";
+import { ControlNotificaciones } from "@/componentes/control-notificaciones";
 import { EditorSeguimiento } from "@/componentes/editor-seguimiento";
 import { FormularioPerfil } from "@/componentes/formulario-perfil";
 import { InvitacionFeedback } from "@/componentes/invitacion-feedback";
-import { PanelNotificaciones } from "@/componentes/panel-notificaciones";
 import { PerfilGuardarFlotante } from "@/componentes/perfil-guardar-flotante";
 import { SeccionClimaPerfil } from "@/componentes/perfil-clima";
 import { PreferenciasFlora } from "@/componentes/preferencias-flora";
-import { PanelGuias } from "@/componentes/guias/panel-guias";
-import { GUIAS_ACTIVAS } from "@/lib/guias/activas";
-import { muestraEstadoNotificaciones } from "@/lib/perfil/notificaciones-visibles";
 
 function esRedireccion(error) {
   return typeof error?.digest === "string" && error.digest.startsWith("NEXT_REDIRECT");
@@ -123,6 +121,11 @@ export function PerfilVista({
     }
   }
 
+  function descartar() {
+    if (sucioSeguimiento) seguimientoRef.current?.descartar();
+    if (sucioPerfil) perfilRef.current?.descartar();
+  }
+
   return (
     <section className="perfil" data-edicion-activa={sucio ? "true" : undefined}>
       <h1>Perfil</h1>
@@ -152,10 +155,13 @@ export function PerfilVista({
       ) : null}
       <PreferenciasFlora personalidadInicial={personalidadFlora} />
       <SeccionClimaPerfil clima={clima} />
-      {muestraEstadoNotificaciones(email) ? <PanelNotificaciones /> : null}
+      <section className="perfil-notificaciones" id="notificaciones" aria-labelledby="perfil-notificaciones-titulo">
+        <h2 id="perfil-notificaciones-titulo">Notificaciones</h2>
+        <ControlNotificaciones compacto />
+      </section>
       <InvitacionFeedback />
-      {GUIAS_ACTIVAS ? <PanelGuias /> : null}
       <PerfilGuardarFlotante visible={sucio} onGuardar={guardar} />
+      <AvisoCambiosPerfil sucio={sucio} onGuardar={guardar} onDescartar={descartar} />
       <CerrarSesion />
     </section>
   );

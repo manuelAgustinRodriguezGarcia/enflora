@@ -3,6 +3,7 @@ import { Footer } from "@/componentes/landing/footer";
 import { DirectorioComercios } from "@/componentes/directorio-comercios";
 import { ProveedorMotion } from "@/componentes/proveedor-motion";
 import { cargarComerciosPublicos } from "@/lib/publicidad";
+import { comerciosConLogoVisible, origenDePagina } from "@/lib/publicidad/vistas-comercio";
 import { metadatosPublicos, NOMBRE_MARCA } from "@/lib/seo";
 import { MarcaEnflora } from "@/componentes/marca-enflora";
 
@@ -23,6 +24,7 @@ export async function generateMetadata() {
 
 export default async function PaginaPartners() {
   const { comercios } = await cargarComerciosPublicos();
+  const visibles = comerciosConLogoVisible(await origenDePagina(), comercios);
 
   return (
     <ProveedorMotion>
@@ -50,10 +52,10 @@ export default async function PaginaPartners() {
                   Marcas y comercios con acuerdos publicitarios activos dentro de <MarcaEnflora />.
                 </p>
                 <Link className="directorio__volver" href="/partners-info">
-                  Cómo asocio mi marca?
+                  ¿Cómo asocio mi marca?
                 </Link>
               </header>
-              <DirectorioComercios comercios={comercios} />
+              <DirectorioComercios comercios={visibles} />
             </div>
           </section>
         </div>

@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { IconoInstagram } from "@/componentes/iconos-ui";
 import { IndicadorEtapa } from "@/componentes/indicador-etapa";
-import { fechaLarga, textoDiaCultivo, textoEstadoCultivo } from "@/lib/demo/historial/historial-demo";
+import { textoDiaCultivo, textoEstadoCultivo } from "@/lib/demo/historial/historial-demo";
 import { formatearFecha } from "@/lib/etapas";
 import { etiquetaTipoEspacio } from "@/lib/unidades";
 
@@ -14,8 +14,6 @@ const CREDITO_CULTIVO = {
 
 export function HistorialCabecera({ historial, modoApp = false }) {
   const { cultivo, fechaCorte } = historial;
-  const plantas =
-    cultivo.cantidadPlantas === 1 ? "1 planta" : `${cultivo.cantidadPlantas} plantas`;
   const mostrarCredito = !modoApp && !historial.modoApp;
 
   return (
@@ -59,7 +57,11 @@ export function HistorialCabecera({ historial, modoApp = false }) {
             </a>
           ) : null}
           <div className="historial-portada__chips">
-            <span className="historial-chip historial-chip--oscuro">{textoEstadoCultivo(cultivo.estado)}</span>
+            {cultivo.estado === "finalizado" ? (
+              <IndicadorEtapa etapa="finalizado" tamano="compacto" />
+            ) : (
+              <span className="historial-chip historial-chip--oscuro">{textoEstadoCultivo(cultivo.estado)}</span>
+            )}
             <span className="historial-chip historial-chip--oscuro">{textoDiaCultivo(cultivo.diaActual)}</span>
           </div>
         </div>
@@ -67,33 +69,19 @@ export function HistorialCabecera({ historial, modoApp = false }) {
       <dl className="tarjeta historial-datos">
         <div className="historial-datos__item">
           <dt>Inicio</dt>
-          <dd>{fechaLarga(cultivo.fechaInicio)}</dd>
+          <dd>{formatearFecha(cultivo.fechaInicio)}</dd>
         </div>
         <div className="historial-datos__item">
-          <dt>Plantas</dt>
-          <dd>{plantas}</dd>
-        </div>
-        <div className="historial-datos__item">
-          <dt>Genética</dt>
-          <dd>{cultivo.genetica || "—"}</dd>
+          <dt>Último registro</dt>
+          <dd>{formatearFecha(fechaCorte)}</dd>
         </div>
         <div className="historial-datos__item">
           <dt>Método</dt>
           <dd>{cultivo.metodo || "—"}</dd>
         </div>
         <div className="historial-datos__item">
-          <dt>Etapa actual</dt>
-          <dd>
-            {cultivo.etapasActuales?.length > 1
-              ? "Varias etapas entre plantas"
-              : cultivo.etapaActual
-                ? <IndicadorEtapa etapa={cultivo.etapaActual} tamano="compacto" />
-                : "—"}
-          </dd>
-        </div>
-        <div className="historial-datos__item">
-          <dt>Último registro</dt>
-          <dd>{formatearFecha(fechaCorte)}</dd>
+          <dt>Genética</dt>
+          <dd>{cultivo.genetica || "—"}</dd>
         </div>
       </dl>
     </header>

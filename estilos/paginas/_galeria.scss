@@ -163,9 +163,19 @@ body:has(.galeria-flora) {
     }
   }
 
+  &__vacio-icono {
+    display: block;
+    width: 2.75rem;
+    height: 2.75rem;
+    flex-shrink: 0;
+    color: #0b3d2a;
+    opacity: 0.72;
+  }
+
   &__cta {
     display: inline-flex;
     align-items: center;
+    align-self: center;
     justify-content: center;
     margin-top: 0.35rem;
     padding: 0.65rem 1.1rem;

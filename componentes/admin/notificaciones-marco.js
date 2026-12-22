@@ -1,12 +1,7 @@
 import { Bell, Send, Smartphone, Users } from "lucide-react";
 import { textoDia, textoEntero, textoInstante } from "@/componentes/admin/formato-dashboard";
 
-const PERIODOS = [
-  ["7", "Últimos 7 días"],
-  ["30", "Últimos 30 días"],
-  ["90", "Últimos 90 días"],
-  ["personalizado", "Período personalizado"],
-];
+export { FormularioNotificaciones } from "@/componentes/admin/notificaciones-filtros";
 
 const ESTADOS = [
   ["todos", "Todos los estados"],
@@ -63,48 +58,6 @@ export function MarcoNotificaciones({ titulo, intro, formulario, aviso, children
       ) : null}
       {children}
     </section>
-  );
-}
-
-export function FormularioNotificaciones({ consulta }) {
-  return (
-    <form className="admin-planes__filtros" method="get" action="/admin/notificaciones">
-      <label className="admin-planes__campo">
-        <span>Período</span>
-        <select name="periodo" defaultValue={consulta.periodo}>
-          {PERIODOS.map(([id, texto]) => (
-            <option key={id} value={id}>
-              {texto}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="admin-planes__campo">
-        <span>Desde</span>
-        <input type="date" name="desde" defaultValue={consulta.periodo === "personalizado" ? consulta.desdeDia : ""} />
-      </label>
-      <label className="admin-planes__campo">
-        <span>Hasta</span>
-        <input type="date" name="hasta" defaultValue={consulta.periodo === "personalizado" ? consulta.hastaDia : ""} />
-      </label>
-      <label className="admin-planes__campo">
-        <span>Estado de campaña</span>
-        <select name="estado" defaultValue={consulta.estado}>
-          {ESTADOS.map(([id, texto]) => (
-            <option key={id} value={id}>
-              {texto}
-            </option>
-          ))}
-        </select>
-      </label>
-      <button className="admin-dash__actualizar" type="submit">
-        Actualizar
-      </button>
-      <p className="admin-planes__contexto">
-        Las suscripciones activas son las de ahora. El período filtra altas, envíos y campañas. Un día en cero es un día
-        sin filas nuevas, no un historial reconstruido. Aceptado significa que el servicio push recibió el aviso.
-      </p>
-    </form>
   );
 }
 

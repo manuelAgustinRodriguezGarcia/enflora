@@ -106,3 +106,22 @@
     }
   }
 }
+
+.modal--salida-perfil {
+  .modal__acciones,
+  .modal__acciones.modal__acciones--columna {
+    flex-flow: row nowrap;
+    align-items: stretch;
+    width: 100%;
+
+    .boton {
+      flex: 1 1 50%;
+      width: 50%;
+      max-width: none;
+      min-width: 0;
+      padding-inline: 0.45rem;
+      white-space: normal;
+      text-align: center;
+    }
+  }
+}

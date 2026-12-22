@@ -27,8 +27,18 @@ self.addEventListener("message", (event) => {
   if (event.data && event.data.tipo === "enflora-activar") self.skipWaiting();
 });
 
+function esContenidoCompartido(pedido) {
+  try {
+    const url = new URL(pedido.url);
+    return url.pathname === "/compartir" || url.pathname.startsWith("/compartir/") || url.pathname.startsWith("/api/compartir/");
+  } catch {
+    return false;
+  }
+}
+
 self.addEventListener("fetch", (event) => {
   const pedido = event.request;
+  if (esContenidoCompartido(pedido)) return;
   if (pedido.method !== "GET" || pedido.mode !== "navigate") return;
   event.respondWith(
     fetch(pedido).catch(async () => {

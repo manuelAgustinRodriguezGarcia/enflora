@@ -3,7 +3,7 @@
 import { Dialog } from "@base-ui/react/dialog";
 import Image from "next/image";
 import { useEffect, useRef } from "react";
-import { IconoChevron } from "@/componentes/iconos-ui";
+import { IconoCerrar, IconoChevron } from "@/componentes/iconos-ui";
 import { fechaLarga, textoDiaCultivo } from "@/lib/demo/historial/historial-demo";
 
 const UMBRAL_DESLIZ = 48;
@@ -15,14 +15,14 @@ export function textoFoto(foto) {
 export function GaleriaDia({ fotos, dia, onAbrir }) {
   if (!fotos.length) return null;
   return (
-    <ul className="historial-galeria" aria-label={`Fotos del día ${dia.dia}`}>
+    <ul className="historial-galeria" aria-label={`Fotos del día ${Math.max(0, Number(dia.dia) || 0)}`}>
       {fotos.map((foto, indice) => (
         <li key={foto.id} className="historial-galeria__item">
           <button
             type="button"
             className="historial-galeria__foto demo-pulsable"
             onClick={() => onAbrir(foto.id)}
-            aria-label={`Ampliar foto ${indice + 1} de ${fotos.length} del día ${dia.dia}`}
+            aria-label={`Ampliar foto ${indice + 1} de ${fotos.length} del día ${Math.max(0, Number(dia.dia) || 0)}`}
           >
             <Image
               src={foto.miniatura}
@@ -105,7 +105,7 @@ export function VisorFotos({ fotos, fotoId, onCerrar, onCambiar }) {
                     </Dialog.Description>
                   </div>
                   <Dialog.Close className="historial-visor__cerrar demo-pulsable" aria-label="Cerrar visor">
-                    <span aria-hidden="true">×</span>
+                    <IconoCerrar />
                   </Dialog.Close>
                 </header>
                 <figure

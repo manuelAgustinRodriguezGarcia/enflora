@@ -3,14 +3,14 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { cargarListadoEspacios } from "@/lib/cargar-listado-espacios";
-import { estadoPorEtapa, fechaHoy, filasDeHistorial, validarEtapaInicial } from "@/lib/etapas";
+import { estadoPorEtapa, fechaHoy, fechaInicioConEtapas, filasDeHistorial, validarEtapaInicial } from "@/lib/etapas";
 import { guardarMetodosPersonalizados } from "@/lib/metodos-usuario";
 import { validarAltaPlantasEnUnidad } from "@/lib/flora-beneficios-plantas-servidor";
 import { aplicarVinculoGenetica, insertarPlantas } from "@/lib/geneticas/plantas";
 import { configuracionLista } from "@/lib/supabase/configuracion";
 import { crearClienteServidor, obtenerSesionRapida } from "@/lib/supabase/servidor";
 import { datosTipoUnidad, MAXIMO_PLANTAS, MAXIMO_UNIDADES, tipoUnidadPermitido } from "@/lib/unidades";
-import { bloqueoPorCiclosDeEspacio, textoErrorBorrado } from "@/lib/eliminar-cultivo";
+import { bloqueoPorCiclosDeEspacio, bloqueoPorHistorialDeUnidad, textoErrorBorrado } from "@/lib/eliminar-cultivo";
 
 const MAXIMO_UNIDADES_CREAR = MAXIMO_UNIDADES;
 const MAXIMO_PLANTAS_POR_ALTA = MAXIMO_PLANTAS;
@@ -67,6 +67,9 @@ export async function crearCultivo(_estado, formulario) {
       if (metodo === "otro") return { error: "Escribí el nombre del método." };
       const errorEtapa = validarEtapaInicial(etapa, fechaInicioEtapa);
       if (errorEtapa) return { error: errorEtapa };
+      if (fechaInicioEtapa > fechaHoy()) {
+        return { error: "La fecha de inicio de la etapa no puede ser futura." };
+      }
       filas.push({
         genetica: String(planta?.genetica || "").trim(),
         geneticaId: String(planta?.geneticaId || "").trim(),
@@ -150,7 +153,7 @@ export async function crearCultivo(_estado, formulario) {
         metodo: planta.metodo || null,
         sustrato: planta.sustrato || null,
         etapa: planta.etapa,
-        fecha_inicio: hoy,
+        fecha_inicio: fechaInicioConEtapas(hoy, [{ fecha_inicio: planta.fechaInicioEtapa }]) || hoy,
         estado: estadoPorEtapa(planta.etapa),
       });
       origenes.push({
@@ -193,6 +196,7 @@ export async function crearCultivo(_estado, formulario) {
   }
 
   revalidatePath("/cultivos");
+  revalidatePath("/inicio");
   redirect(`/cultivos/${espacio.id}`);
 }
 
@@ -277,6 +281,12 @@ export async function eliminarEspacio(_estado, formulario) {
 
   const bloqueo = await bloqueoPorCiclosDeEspacio(supabase, espacioId);
   if (bloqueo) return bloqueo;
+
+  const { data: unidadesEspacio } = await supabase.from("unidades_cultivo").select("id").eq("espacio_id", espacioId);
+  for (const unidad of unidadesEspacio || []) {
+    const bloqueoHistorial = await bloqueoPorHistorialDeUnidad(supabase, unidad.id);
+    if (bloqueoHistorial) return bloqueoHistorial;
+  }
 
   const { data, error } = await supabase
     .from("espacios")

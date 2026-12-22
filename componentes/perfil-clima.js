@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { guardarInteresClima, quitarLocalidadUsuario } from "@/app/cultivos/[id]/clima/acciones";
 import { BusquedaLocalidad } from "@/componentes/clima/busqueda-localidad";
 import { mensajeClima } from "@/lib/clima/constantes";
@@ -8,12 +8,14 @@ import { mensajeClima } from "@/lib/clima/constantes";
 export function SeccionClimaPerfil({ clima }) {
   const verServidor = clima?.verClima !== false;
   const [verClima, setVerClima] = useState(verServidor);
+  const [servidorVisto, setServidorVisto] = useState(verServidor);
   const [guardando, setGuardando] = useState(false);
   const [fallo, setFallo] = useState("");
 
-  useEffect(() => {
+  if (servidorVisto !== verServidor) {
+    setServidorVisto(verServidor);
     setVerClima(verServidor);
-  }, [verServidor]);
+  }
 
   async function alternar() {
     if (guardando) return;

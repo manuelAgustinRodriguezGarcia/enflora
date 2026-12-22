@@ -22,6 +22,9 @@ import {
   validarPayloadMezcla,
   validarProducto,
   validarReceta,
+  validarRenombreFabricante,
+  marcaGuardada,
+  marcasDeProductos,
 } from "../lib/mezclas/reglas.js";
 
 const USUARIO = "11111111-1111-4111-8111-111111111111";
@@ -195,6 +198,19 @@ describe("cálculo de mezclas", () => {
     );
     assert.equal(ph.error, "El pH de la mezcla no es válido.");
     assert.equal(validarProducto({ nombre: " ", tipo: "aditivo" }).error, "El nombre del producto es obligatorio.");
+    assert.deepEqual(
+      marcasDeProductos([
+        { fabricante: "Bio Bizz" },
+        { fabricante: " bio bizz " },
+        { fabricante: "Athena" },
+        { fabricante: "" },
+        { fabricante: null },
+      ]),
+      ["Athena", "Bio Bizz"]
+    );
+    assert.equal(marcaGuardada([{ fabricante: "Bio Bizz" }], "bio bizz"), "Bio Bizz");
+    assert.equal(validarRenombreFabricante("Bio Bizz", " ").error, "El nombre de la marca es obligatorio.");
+    assert.equal(validarRenombreFabricante("Bio Bizz", "Biobizz").nuevo, "Biobizz");
     assert.equal(validarProducto({ nombre: "A", tipo: "otro" }).error, "Escribí el nombre de la categoría.");
     const propia = validarProducto({ nombre: "A", tipo: "otro", categoria: "Micorrizas" });
     assert.equal(propia.error, "");
@@ -443,11 +459,13 @@ describe("snapshots y edición", () => {
       },
       receta
     );
-    assert.equal(choque.aviso, "Ese producto ya está en la mezcla.");
+    assert.equal(choque.aviso, "");
     assert.deepEqual(
       choque.borrador.componentes.map((item) => item.productoId),
       [PRODUCTO]
     );
+    assert.equal(choque.borrador.componentes[0].cantidad, 2);
+    assert.equal(choque.borrador.componentes[0].unidad, "ml/L");
 
     const sinReceta = aplicarRecetaEnBorrador(aplicado.borrador, null);
     assert.equal(sinReceta.borrador.recetaId, "");
@@ -884,10 +902,16 @@ describe("volumen usado al preparar", () => {
     assert.equal(dosisGuardada.componentes[1].unidad, "ml");
   });
 
-  it("el riego no reescribe la receta y usa PackageOpen", () => {
+  it("el riego no reescribe la receta y deja las altas de catálogo", () => {
     const fuente = fs.readFileSync(new URL("../componentes/seccion-mezcla-registro.js", import.meta.url), "utf8");
-    assert.match(fuente, /import \{ PackageOpen \} from "lucide-react"/);
-    assert.match(fuente, /<PackageOpen[\s\S]*?\/>\s*Agregar producto/);
+    assert.doesNotMatch(fuente, /Agregar producto/);
+    assert.doesNotMatch(fuente, /Mis productos/);
+    assert.doesNotMatch(fuente, /href="\/mezclas"/);
+    assert.match(fuente, /Nuevo producto/);
+    assert.match(fuente, /Nueva mezcla/);
+    assert.match(fuente, /Seleccionar mezcla[\s\S]*mezclas__altas[\s\S]*Agua preparada/);
+    assert.match(fuente, /ModalProducto/);
+    assert.match(fuente, /ModalReceta/);
     assert.doesNotMatch(fuente, /guardarRecetaMezcla/);
     assert.doesNotMatch(fuente, /required/);
   });
@@ -922,6 +946,20 @@ describe("sql de mezclas", () => {
     assert.match(sql, /create or replace function public\.eliminar_receta_mezcla\(p_id uuid\)/);
     assert.match(sql, /grant execute on function public\.eliminar_receta_mezcla\(uuid\) to authenticated/);
     assert.match(sql, /delete from public\.recetas_mezcla/);
+    assert.match(sql, /create or replace function public\.renombrar_fabricante_producto/);
+    assert.match(sql, /create or replace function public\.quitar_fabricante_producto/);
+  });
+});
+
+describe("sql de marcas", () => {
+  const sql = fs.readFileSync(new URL("../supabase/mezclas-fabricantes.sql", import.meta.url), "utf8");
+
+  it("renombra o quita la marca sin tocar el snapshot", () => {
+    assert.doesNotMatch(sql, /drop\s+(table|function|policy|trigger|schema)\b[^;]*\bcascade\b/i);
+    assert.match(sql, /renombrar_fabricante_producto/);
+    assert.match(sql, /quitar_fabricante_producto/);
+    assert.match(sql, /grant execute on function public\.renombrar_fabricante_producto\(text, text\) to authenticated/);
+    assert.doesNotMatch(sql, /registro_mezcla_componentes/);
   });
 });
 

@@ -1,0 +1,102 @@
+.intersticial {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  padding:
+    max(0.75rem, env(safe-area-inset-top))
+    max(0.75rem, env(safe-area-inset-right))
+    max(0.75rem, env(safe-area-inset-bottom))
+    max(0.75rem, env(safe-area-inset-left));
+  background: rgb(8 18 14 / 92%);
+  animation: intersticial-entrada 180ms ease;
+
+  &--sale {
+    animation: intersticial-salida 180ms ease forwards;
+  }
+
+  &__pieza {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    gap: 0.65rem;
+    width: min(100%, 26rem);
+    max-height: 100%;
+    overflow: auto;
+    color: #f4f1ea;
+    text-align: center;
+  }
+
+  &__cerrar {
+    position: absolute;
+    top: 0;
+    right: 0;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    border: 0;
+    border-radius: 999px;
+    background: #f4f1ea;
+    color: #0b3d2a;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  &__etiqueta {
+    margin: 0;
+    padding-right: 4rem;
+    font-size: 0.75rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  &__anunciante,
+  &__titulo {
+    margin: 0;
+    font-family: var(--font-fredoka), sans-serif;
+  }
+
+  &__descripcion {
+    margin: 0;
+    color: rgb(244 241 234 / 82%);
+  }
+
+  &__imagen {
+    width: min(100%, 22rem);
+    max-height: min(70dvh, 40rem);
+    aspect-ratio: 9 / 16;
+    object-fit: contain;
+    background: #111;
+  }
+
+  &__cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.75rem;
+    padding: 0.65rem 1.1rem;
+    border-radius: 999px;
+    background: #c4a35a;
+    color: #0b3d2a;
+    font-weight: 700;
+    text-decoration: none;
+  }
+}
+
+@keyframes intersticial-entrada {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes intersticial-salida {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .intersticial,
+  .intersticial--sale {
+    animation: none;
+  }
+}

@@ -13,6 +13,7 @@ import { ModalConfirmacion } from "@/componentes/modal-confirmacion";
 import { PillPlantas } from "@/componentes/resumen-configuracion";
 import { Selector } from "@/componentes/selector";
 import { SelectorFotos } from "@/componentes/selector-fotos";
+import { unidadTieneCultivoActivo } from "@/lib/generaciones-cultivo";
 import { agruparPlantasPorGenetica } from "@/lib/registros";
 import { MAX_FOTOS_REPORTE, descripcionReporteValida, plantasAfectadasReporte, seleccionInicialReporte } from "@/lib/reportes-problema";
 import { liberarVista, procesarFoto } from "@/lib/fotos-cliente";
@@ -33,6 +34,8 @@ function TextoUnidad({ nombre, espacio }) {
     </span>
   );
 }
+
+const SIN_PLANTAS = [];
 
 export function ModalReporteProblema({
   abierto,
@@ -117,14 +120,15 @@ export function ModalReporteProblema({
         return;
       }
       setUsuario(contexto.usuarioId || entrada.usuarioId);
-      setLista(contexto.unidades);
-      const elegida = contexto.unidades.some((item) => item.id === entrada.unidadId)
+      const unidadesActivas = (contexto.unidades || []).filter((item) => unidadTieneCultivoActivo(item.plantas));
+      setLista(unidadesActivas);
+      const elegida = unidadesActivas.some((item) => item.id === entrada.unidadId)
         ? entrada.unidadId
-        : contexto.unidades.length === 1
-          ? contexto.unidades[0].id
+        : unidadesActivas.length === 1
+          ? unidadesActivas[0].id
           : "";
       setUnidadActual(elegida);
-      const plantasUnidad = contexto.unidades.find((item) => item.id === elegida)?.plantas || [];
+      const plantasUnidad = unidadesActivas.find((item) => item.id === elegida)?.plantas || [];
       const seleccion = seleccionInicialReporte({
         origen: entrada.origen,
         plantaIds: entrada.plantaIds,
@@ -143,7 +147,7 @@ export function ModalReporteProblema({
   }, [abierto]);
 
   const unidad = lista.find((item) => item.id === unidadActual) || null;
-  const plantas = unidad?.plantas || [];
+  const plantas = unidad?.plantas ?? SIN_PLANTAS;
   const unaPlanta = plantas.length === 1;
   const gruposGenetica = useMemo(() => agruparPlantasPorGenetica(plantas), [plantas]);
 

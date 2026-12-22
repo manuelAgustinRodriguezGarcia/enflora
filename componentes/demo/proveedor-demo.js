@@ -123,12 +123,32 @@ export function ProveedorDemo({ children }) {
     return { error: "", registro };
   }, []);
 
+  const eliminarRegistroLocal = useCallback(async (_previo, formularioODatos) => {
+    const registroId = String(
+      formularioODatos?.get?.("registro_id") ||
+        formularioODatos?.registro_id ||
+        formularioODatos?.id ||
+        ""
+    ).trim();
+    if (!registroId) return { error: "No se encontró el registro." };
+    if (!estadoRef.current.registros.some((item) => item.id === registroId)) {
+      return { error: "No se encontró el registro." };
+    }
+    dispatch({ type: "ELIMINAR_REGISTRO", registroId });
+    estadoRef.current = {
+      ...estadoRef.current,
+      registros: estadoRef.current.registros.filter((item) => item.id !== registroId),
+    };
+    return { ok: true };
+  }, []);
+
   const valor = useMemo(
     () => ({
       estado,
       listo,
       guardarRegistroLocal,
       cargarRegistroLocal,
+      eliminarRegistroLocal,
       comenzar() {
         dispatch({ type: "COMENZAR" });
       },
@@ -187,7 +207,7 @@ export function ProveedorDemo({ children }) {
         dispatch({ type: "REINICIAR" });
       },
     }),
-    [estado, listo, guardarRegistroLocal, cargarRegistroLocal]
+    [estado, listo, guardarRegistroLocal, cargarRegistroLocal, eliminarRegistroLocal]
   );
 
   return <ContextoDemo.Provider value={valor}>{children}</ContextoDemo.Provider>;

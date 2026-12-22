@@ -103,7 +103,7 @@ export function HistorialMetricas({ historial }) {
             <p className="historial-grafico__ultimo">
               Último: <strong>{formatearNumero(ultimo.valor)}</strong>
               {parametro.unidad ? ` ${parametro.unidad}` : ""}
-              {ultimo.dia != null ? ` · día ${ultimo.dia}` : ""}
+              {ultimo.dia != null ? ` · día ${Math.max(0, ultimo.dia)}` : ""}
             </p>
           ) : null}
         </div>
@@ -127,10 +127,6 @@ export function HistorialMetricas({ historial }) {
               </span>
             </li>
           ))}
-          <li className="historial-medicion">
-            <span className="historial-medicion__etiqueta">Mediciones</span>
-            <span className="historial-medicion__valor">{metrica.cantidad}</span>
-          </li>
         </ul>
         ) : null}
       </div>

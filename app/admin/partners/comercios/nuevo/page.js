@@ -8,7 +8,7 @@ export const metadata = { title: "Nuevo comercio", robots: { index: false, follo
 export default async function PaginaNuevoComercio() {
   await credencialPartners();
   return (
-    <MarcoPartners titulo="Nuevo comercio" intro="Queda pendiente de aprobación. No se elimina información comercial desde esta pantalla.">
+    <MarcoPartners titulo="Nuevo comercio" intro="Queda activo al crearlo. Podés desactivarlo cuando quieras. No se elimina información comercial desde esta pantalla.">
       <FormularioComercio />
     </MarcoPartners>
   );

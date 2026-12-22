@@ -266,7 +266,9 @@ export function SlideCommit({
     if (x.get() >= TRAVEL) commit(false);
     else if (g.moved) goHome(velocityOf(g.hist));
   };
-  live.current = { move, up };
+  useEffect(() => {
+    live.current = { move, up };
+  });
 
   const onKeyDown = (e) => {
     if (disabled || phase === "pending" || phase === "done") return;

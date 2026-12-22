@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { FiltroSelectorAdmin } from "@/componentes/admin/partners-filtros";
 import { textoEntero, textoInstante } from "@/componentes/admin/formato-dashboard";
 import {
   CATEGORIAS_FEEDBACK,
@@ -9,9 +10,18 @@ import {
   etiquetaPrioridadFeedback,
 } from "@/lib/feedback/reglas";
 
-const CATEGORIAS = [["todos", "Todas"], ...CATEGORIAS_FEEDBACK.map((item) => [item.id, item.etiqueta])];
-const ESTADOS = [["todos", "Todos"], ...ESTADOS_FEEDBACK.map((item) => [item.id, item.etiqueta])];
-const PRIORIDADES = [["todos", "Todas"], ...PRIORIDADES_FEEDBACK.map((item) => [item.id, item.etiqueta])];
+const CATEGORIAS = [
+  { valor: "todos", etiqueta: "Todas" },
+  ...CATEGORIAS_FEEDBACK.map((item) => ({ valor: item.id, etiqueta: item.etiqueta })),
+];
+const ESTADOS = [
+  { valor: "todos", etiqueta: "Todos" },
+  ...ESTADOS_FEEDBACK.map((item) => ({ valor: item.id, etiqueta: item.etiqueta })),
+];
+const PRIORIDADES = [
+  { valor: "todos", etiqueta: "Todas" },
+  ...PRIORIDADES_FEEDBACK.map((item) => ({ valor: item.id, etiqueta: item.etiqueta })),
+];
 
 export function MarcoFeedback({ titulo, intro, formulario, aviso, children }) {
   return (
@@ -32,27 +42,34 @@ export function MarcoFeedback({ titulo, intro, formulario, aviso, children }) {
   );
 }
 
-function Select({ nombre, valor, opciones, etiqueta }) {
-  return (
-    <label className="admin-planes__campo">
-      <span>{etiqueta}</span>
-      <select name={nombre} defaultValue={valor}>
-        {opciones.map(([id, texto]) => (
-          <option key={id} value={id}>
-            {texto}
-          </option>
-        ))}
-      </select>
-    </label>
-  );
-}
-
 export function FormularioFeedbackAdmin({ consulta }) {
   return (
     <form className="admin-planes__filtros" method="get" action="/admin/feedback">
-      <Select nombre="categoria" valor={consulta.categoria} etiqueta="Categoría" opciones={CATEGORIAS} />
-      <Select nombre="estado" valor={consulta.estado} etiqueta="Estado" opciones={ESTADOS} />
-      <Select nombre="prioridad" valor={consulta.prioridad} etiqueta="Prioridad" opciones={PRIORIDADES} />
+      <FiltroSelectorAdmin
+        key={`categoria-${consulta.categoria}`}
+        id="feedback-categoria"
+        nombre="categoria"
+        etiqueta="Categoría"
+        valor={consulta.categoria}
+        opciones={CATEGORIAS}
+        className="admin-feedback__filtro-categoria"
+      />
+      <FiltroSelectorAdmin
+        key={`estado-${consulta.estado}`}
+        id="feedback-estado"
+        nombre="estado"
+        etiqueta="Estado"
+        valor={consulta.estado}
+        opciones={ESTADOS}
+      />
+      <FiltroSelectorAdmin
+        key={`prioridad-${consulta.prioridad}`}
+        id="feedback-prioridad"
+        nombre="prioridad"
+        etiqueta="Prioridad"
+        valor={consulta.prioridad}
+        opciones={PRIORIDADES}
+      />
       <button className="admin-dash__actualizar" type="submit">
         Aplicar filtros
       </button>

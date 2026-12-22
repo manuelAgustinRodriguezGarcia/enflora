@@ -8,6 +8,7 @@ import {
   leerSeguimiento,
   seguimientoDesdeLectura,
 } from "@/lib/cargar-seguimiento";
+import { idsPlantasEnCierre, plantasDeGeneracionVigente, unidadTieneCultivoActivo } from "@/lib/generaciones-cultivo";
 import { esUuid } from "@/lib/historial-registros";
 import { accionDeTarea, plantasDesdeConsulta } from "@/lib/calendario/modelo";
 import { accionRegistroDesdeConsulta } from "@/lib/inicio/resumen";
@@ -86,11 +87,21 @@ export default async function PaginaRegistros({ searchParams }) {
 
   const espaciosPorId = new Map((espaciosRespuesta.data || []).map((item) => [item.id, item]));
   const plantasPorUnidad = new Map();
+  const plantasTodas = plantasRespuesta.data || [];
+  const idsPlantas = plantasTodas.map((planta) => planta.id).filter(Boolean);
+  let idsCierre = new Set();
+  if (idsPlantas.length) {
+    const { data: vinculos } = await supabase.from("cierre_cultivo_plantas").select("planta_id").in("planta_id", idsPlantas);
+    idsCierre = idsPlantasEnCierre(vinculos || []);
+  }
 
-  for (const planta of plantasRespuesta.data || []) {
+  for (const planta of plantasTodas) {
     const lista = plantasPorUnidad.get(planta.unidad_cultivo_id) || [];
     lista.push(planta);
     plantasPorUnidad.set(planta.unidad_cultivo_id, lista);
+  }
+  for (const [unidadId, lista] of plantasPorUnidad) {
+    plantasPorUnidad.set(unidadId, plantasDeGeneracionVigente(lista, idsCierre));
   }
 
   const unidades = (unidadesRespuesta.data || [])
@@ -109,6 +120,7 @@ export default async function PaginaRegistros({ searchParams }) {
       };
     })
     .filter(Boolean);
+  const unidadesActivas = unidades.filter((unidad) => unidadTieneCultivoActivo(unidad.plantas));
 
   const tipo = perfilRespuesta.data?.tipo_seguimiento || "";
   let seguimientoCargado = { error: false, acciones: [], parametros: [], opciones: [] };
@@ -134,9 +146,13 @@ export default async function PaginaRegistros({ searchParams }) {
     <TransicionVista>
       <section className="registros">
         <h1>Registrar</h1>
-        {unidades.length === 0 ? (
+        {unidadesActivas.length === 0 && !registroInicialId ? (
           <div className="vacio">
-            <p>Necesitás al menos una unidad de cultivo para registrar.</p>
+            <p>
+              {unidades.length === 0
+                ? "Necesitás al menos una unidad de cultivo para registrar."
+                : "Necesitás un cultivo activo para registrar."}
+            </p>
             <EnlaceBoton href="/cultivos">Ir a mis cultivos</EnlaceBoton>
           </div>
         ) : (
@@ -152,7 +168,7 @@ export default async function PaginaRegistros({ searchParams }) {
             registroInicialId={registroInicialId}
             usuarioId={user.id}
             catalogoMezclas={catalogoMezclas}
-            unidadInicialId={unidades.some((item) => item.id === unidadPedida) ? unidadPedida : ""}
+            unidadInicialId={unidadesActivas.some((item) => item.id === unidadPedida) ? unidadPedida : ""}
             plantaIdsIniciales={plantasPedidas}
             accionInicial={accionPedida}
           />

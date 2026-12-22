@@ -17,6 +17,12 @@ export function BusquedaLocalidad({
   const router = useRouter();
   const pedido = useRef(0);
   const [abierta, setAbierta] = useState(embebida || !tieneLocalidad);
+  const [localidadVista, setLocalidadVista] = useState(tieneLocalidad);
+
+  if (localidadVista !== tieneLocalidad) {
+    setLocalidadVista(tieneLocalidad);
+    if (!tieneLocalidad) setAbierta(true);
+  }
   const [consulta, setConsulta] = useState("");
   const [lugares, setLugares] = useState([]);
   const [mensaje, setMensaje] = useState("");
@@ -26,10 +32,6 @@ export function BusquedaLocalidad({
   const textoListo = consultaValida(consulta);
   const avisoLocal = consulta.trim() && !textoListo ? "Escribí al menos 2 letras de la ciudad." : "";
   const aviso = textoListo ? mensaje : avisoLocal;
-
-  useEffect(() => {
-    if (!tieneLocalidad) setAbierta(true);
-  }, [tieneLocalidad]);
 
   useEffect(() => {
     if (!abierta || !textoListo) return undefined;

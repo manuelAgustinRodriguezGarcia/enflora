@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ChevronDown, ChevronLeft, ChevronRight, Droplets, Eye, PenLine, Scissors, Sprout } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, Droplets, Eye, PenLine, Scissors, Shovel } from "lucide-react";
+import { ModalDiaCalendario } from "@/componentes/calendario/modal-dia-calendario";
 import { formatearFecha } from "@/lib/etapas";
 import { desplazarMes, grillaMes, hrefCalendario, hrefDia, nombreMes, tituloMes } from "@/lib/calendario/modelo";
 
@@ -9,7 +10,8 @@ const DIAS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
 
 const ICONOS = {
   riego: Droplets,
-  fertilizacion: Sprout,
+  trasplante: Shovel,
+  fertilizacion: Shovel,
   poda: Scissors,
   revision: Eye,
   personalizada: PenLine,
@@ -56,16 +58,19 @@ export function TarjetaMes({ filtros, tareasMes, tareasDia, onMes, onDia }) {
   const mesVisible = String(filtros.mes).slice(5, 7);
   const [abierto, setAbierto] = useState(false);
   const [anio, setAnio] = useState(anioVisible);
+  const [mesVisto, setMesVisto] = useState(filtros.mes);
+  const [fechaModal, setFechaModal] = useState("");
+
+  if (filtros.mes !== mesVisto) {
+    setMesVisto(filtros.mes);
+    setAbierto(false);
+    setAnio(anioVisible);
+  }
   const porFecha = tareasPorFecha(tareasMes);
   const celdas = grillaMes(filtros.mes);
   const mesAnterior = desplazarMes(filtros.mes, -1);
   const mesSiguiente = desplazarMes(filtros.mes, 1);
   const anios = [anioVisible - 2, anioVisible - 1, anioVisible, anioVisible + 1, anioVisible + 2];
-
-  useEffect(() => {
-    setAbierto(false);
-    setAnio(anioVisible);
-  }, [anioVisible, filtros.mes]);
 
   useEffect(() => {
     if (!abierto) return undefined;
@@ -130,31 +135,44 @@ export function TarjetaMes({ filtros, tareasMes, tareasDia, onMes, onDia }) {
               .filter(Boolean)
               .join(" ");
             const visibles = tareas.slice(0, 2);
-            const sobran = tareas.length - visibles.length;
+            const hayMas = tareas.length > 2;
             return (
-              <a
-                key={celda.fecha}
-                href={hrefDia(filtros, celda.fecha)}
-                className={clase}
-                aria-current={hoy ? "date" : undefined}
-                aria-label={etiquetaDia(celda.fecha, tareas.length)}
-                onClick={(evento) => elegirEnlace(evento, () => onDia(celda.fecha))}
-              >
-                <span className="calendario__numero">{Number(celda.fecha.slice(-2))}</span>
-                {tareas.length ? (
-                  <span className="calendario__iconos" aria-hidden="true">
-                    {visibles.map((tarea) => {
-                      const Icono = ICONOS[tarea.tipo] || PenLine;
-                      return (
-                        <span key={tarea.id} className="calendario__icono">
-                          <Icono size={12} strokeWidth={2.4} />
-                        </span>
-                      );
-                    })}
-                    {sobran > 0 ? <span className="calendario__sobran">+{sobran}</span> : null}
-                  </span>
+              <div key={celda.fecha} className={hayMas ? "calendario__celda calendario__celda--mas" : "calendario__celda"}>
+                <a
+                  href={hrefDia(filtros, celda.fecha)}
+                  className={clase}
+                  aria-current={hoy ? "date" : undefined}
+                  aria-label={etiquetaDia(celda.fecha, tareas.length)}
+                  onClick={(evento) => elegirEnlace(evento, () => onDia(celda.fecha))}
+                >
+                  <span className="calendario__numero">{Number(celda.fecha.slice(-2))}</span>
+                  {tareas.length ? (
+                    <span className="calendario__iconos" aria-hidden="true">
+                      {visibles.map((tarea) => {
+                        const Icono = ICONOS[tarea.tipo] || PenLine;
+                        return (
+                          <span
+                            key={tarea.id}
+                            className={tarea.estado === "completada" ? "calendario__icono calendario__icono--hecha" : "calendario__icono"}
+                          >
+                            <Icono size={12} strokeWidth={2.4} />
+                          </span>
+                        );
+                      })}
+                    </span>
+                  ) : null}
+                </a>
+                {hayMas ? (
+                  <button
+                    type="button"
+                    className="calendario__sobran"
+                    aria-label={`Ver las ${tareas.length} tareas del ${formatearFecha(celda.fecha)}`}
+                    onClick={() => setFechaModal(celda.fecha)}
+                  >
+                    +
+                  </button>
                 ) : null}
-              </a>
+              </div>
             );
           })}
         </div>
@@ -218,6 +236,12 @@ export function TarjetaMes({ filtros, tareasMes, tareasDia, onMes, onDia }) {
           )}
         </div>
       ) : null}
+
+      <ModalDiaCalendario
+        fecha={fechaModal}
+        tareas={fechaModal ? porFecha.get(fechaModal) || [] : []}
+        onCerrar={() => setFechaModal("")}
+      />
     </section>
   );
 }

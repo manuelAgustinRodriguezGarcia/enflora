@@ -1,6 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import Link from "next/link";
 import { forwardRef } from "react";
 import { BeneficiosFuncionalidad } from "@/componentes/landing/beneficios-funcionalidad";
 import { VistaPreviaFuncionalidad } from "@/componentes/landing/vista-previa-funcionalidad";
@@ -27,16 +28,25 @@ export const PanelFuncionalidad = forwardRef(function PanelFuncionalidad(
           transition={transicion}
         >
           <article className="producto-panel__principal">
-            <div className="producto-panel__texto">
-              <div className="producto-panel__meta">
-                <span className="producto-panel__etiqueta">{funcionalidad.etiqueta}</span>
+            <div className="producto-panel__copy">
+              <div className="producto-panel__texto">
+                <div className="producto-panel__meta">
+                  <span className="producto-panel__etiqueta">{funcionalidad.etiqueta}</span>
+                </div>
+                <h3 className="producto-panel__titulo">
+                  <TextoConMarca texto={funcionalidad.titulo} />
+                </h3>
+                <p className="producto-panel__descripcion">
+                  <TextoConMarca texto={funcionalidad.descripcion} />
+                </p>
               </div>
-              <h3 className="producto-panel__titulo">
-                <TextoConMarca texto={funcionalidad.titulo} />
-              </h3>
-              <p className="producto-panel__descripcion">
-                <TextoConMarca texto={funcionalidad.descripcion} />
-              </p>
+              <Link
+                className="landing__accion landing__accion--principal producto-panel__demo"
+                href="/demo"
+                aria-label={`Probar demo de ${funcionalidad.menu}`}
+              >
+                Probar demo
+              </Link>
             </div>
             <VistaPreviaFuncionalidad
               preview={funcionalidad.preview}

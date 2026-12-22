@@ -17,11 +17,14 @@ export async function POST(request) {
     return json({ ok: false }, 400);
   }
   if (typeof body.token !== "string" || !/^[a-f0-9]{32}$/.test(body.token)) return json({ ok: false }, 400);
+  const pieza = body.pieza == null || body.pieza === "" ? "" : String(body.pieza).toLowerCase();
+  if (pieza && !UUID.test(pieza)) return json({ ok: false }, 400);
   const resultado = await persistirEventoPublicidad({
     campana: body.campana,
     tipo: body.tipo,
     token: body.token,
     cupo: cupoPartners(request, "evento"),
+    pieza,
   });
   if (resultado?.codigo === "limite") return json({ ok: false }, 429);
   if (resultado?.codigo === "no_visible" || resultado?.codigo === "consulta_invalida") return json({ ok: false }, 404);

@@ -25,12 +25,11 @@ function activarGuardia() {
 
 export function SalidaDemo() {
   const { reiniciar } = useDemo();
-  const [confirmando, setConfirmando] = useState(false);
+  const [confirmando, setConfirmando] = useState(() => pendiente);
 
   useEffect(() => {
     saliendo = false;
     activarGuardia();
-    if (pendiente) setConfirmando(true);
 
     function alRetroceder(evento) {
       if (saliendo || evento.state?.[MARCA_GUARDIA]) return;

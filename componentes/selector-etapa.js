@@ -16,8 +16,8 @@ function FilaEtapa({ valor, etiqueta }) {
   );
 }
 
-export function SelectorEtapa({ valor, onChange, nombre, leyenda = "Etapa", id }) {
-  const opciones = ETAPAS.map((etapa) => ({
+export function SelectorEtapa({ valor, onChange, nombre, leyenda = "Etapa", id, etapas = ETAPAS }) {
+  const opciones = etapas.map((etapa) => ({
     valor: etapa.valor,
     etiqueta: etapa.etiqueta,
   }));

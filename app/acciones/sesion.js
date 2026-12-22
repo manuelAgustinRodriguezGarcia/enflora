@@ -9,11 +9,19 @@ import { siguientePermitido } from "@/lib/pagos/rutas";
 import { clienteContactos, registrarContacto } from "@/lib/contactos/datos";
 import { normalizarEmail, normalizarNombre, normalizarTelefono } from "@/lib/contactos/reglas";
 
-async function urlConfirmarCorreo() {
+async function urlBase() {
   const encabezados = await headers();
   const host = encabezados.get("x-forwarded-host") || encabezados.get("host");
   const protocolo = encabezados.get("x-forwarded-proto") || "http";
-  return `${protocolo}://${host}/correo/confirmar`;
+  return `${protocolo}://${host}`;
+}
+
+async function urlConfirmarCorreo() {
+  return `${await urlBase()}/correo/confirmar`;
+}
+
+async function urlRecuperarCorreo() {
+  return `${await urlBase()}/correo/recuperar`;
 }
 
 function leerCredenciales(formulario) {
@@ -224,6 +232,85 @@ export async function registrar(_estado, formulario) {
 
   if (!data.session) {
     redirect("/ingreso?correo=pendiente");
+  }
+
+  redirect(RUTA_INICIO);
+}
+
+export async function recuperarContrasena(_estado, formulario) {
+  const email = String(formulario.get("email") || "").trim();
+
+  if (!email) {
+    return estadoCredenciales("El email es obligatorio.", email);
+  }
+
+  if (!emailConDominio(email)) {
+    return estadoCredenciales("El email no es válido.", email);
+  }
+
+  if (!configuracionLista()) {
+    return estadoCredenciales("Falta la configuración de Supabase.", email);
+  }
+
+  const supabase = await crearClienteServidor();
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: await urlRecuperarCorreo(),
+  });
+
+  if (error) {
+    const espera = error.status === 429 || /rate|limit|seconds/i.test(error.message || "");
+    return estadoCredenciales(
+      espera
+        ? "Esperá un momento y volvé a intentar."
+        : "No se pudo enviar el correo.",
+      email
+    );
+  }
+
+  return {
+    ok: true,
+    email,
+    aviso: "Si hay una cuenta con ese email, revisá tu bandeja de entrada o spam.",
+  };
+}
+
+export async function actualizarContrasena(_estado, formulario) {
+  const contrasena = String(formulario.get("contrasena") || "");
+  const confirmar = String(formulario.get("confirmar_contrasena") || "");
+
+  if (!contrasena) {
+    return { error: "La contraseña es obligatoria." };
+  }
+
+  if (contrasena !== confirmar) {
+    return { error: "Las contraseñas no coinciden." };
+  }
+
+  if (contrasena.length < 8) {
+    return { error: "La contraseña es demasiado corta." };
+  }
+
+  if (!contrasenaCompleta(contrasena)) {
+    return { error: "La contraseña debe incluir minúscula, mayúscula y un número." };
+  }
+
+  if (!configuracionLista()) {
+    return { error: "Falta la configuración de Supabase." };
+  }
+
+  const supabase = await crearClienteServidor();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    redirect("/recuperar?enlace=invalido");
+  }
+
+  const { error } = await supabase.auth.updateUser({ password: contrasena });
+
+  if (error) {
+    return { error: "No se pudo guardar la contraseña." };
   }
 
   redirect(RUTA_INICIO);

@@ -39,8 +39,8 @@ export function FormularioFeedback() {
     <section className="feedback">
       <h1>Ayudanos a mejorar Enflora.</h1>
       <p className="feedback__intro">
-        Es para la aplicación: una mejora, un error de Enflora o una opinión. Un problema de una planta se registra en
-        el cultivo, no acá.
+        Dejanos saber que opinás de Enflora, si hay algo que quisieras que mejoremos o si encontraste algún error.
+        Construyamos juntos la mejor experiencia para ayudarte a cultivar mejor.
       </p>
       {exito ? (
         <div className="feedback__exito">

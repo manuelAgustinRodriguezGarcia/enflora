@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
+import { ImageOff } from "lucide-react";
 import { cargarPaginaGaleria, refrescarMiniaturaGaleria } from "@/app/galeria/acciones";
 import { Selector } from "@/componentes/selector";
 import {
@@ -248,6 +249,9 @@ export function PanelGaleriaFlora({
             // eslint-disable-next-line @next/next/no-img-element
             <img src="/images/app/interior-cultivos.png" alt="" />
           )}
+          {filtrosActivos && !error ? (
+            <ImageOff className="galeria-flora__vacio-icono" strokeWidth={1.5} aria-hidden="true" />
+          ) : null}
           <h2>{filtrosActivos ? "Nada por aquí" : error ? "No se pudo abrir la galería" : "Todavía no hay fotos"}</h2>
           <p>{mensaje}</p>
           {error ? (

@@ -1,5 +1,6 @@
 import { TarjetaClima } from "@/componentes/clima/tarjeta-clima";
 import { diasParaInicio } from "@/lib/clima/resumen";
+import { NOMBRE_MARCA } from "@/lib/seo";
 
 export function PanelClima({ clima, menu = null }) {
   const localidad = clima.localidad || {};
@@ -15,7 +16,7 @@ export function PanelClima({ clima, menu = null }) {
         detalle={detalle}
         actual={clima.actual}
         dias={dias}
-        avisoEnflora={avisos.length ? `Aviso de ENFLORA: ${avisos.map((aviso) => aviso.titulo).join(", ")}` : ""}
+        avisoEnflora={avisos.length ? `Aviso de ${NOMBRE_MARCA}: ${avisos.map((aviso) => aviso.titulo).join(", ")}` : ""}
         avisoOficial={oficiales.length ? `Alerta oficial: ${oficiales[0].titulo}` : ""}
         titulo
       />

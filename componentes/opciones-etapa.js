@@ -6,10 +6,17 @@ import { IconoChevron } from "@/componentes/iconos-ui";
 import { ETAPAS } from "@/lib/etapas";
 import { TextoConMarca } from "@/componentes/marca-enflora";
 
-export function OpcionesEtapa({ valor, onChange, nombre, leyenda = "Nueva etapa", plegable = false }) {
+export function OpcionesEtapa({
+  valor,
+  onChange,
+  nombre,
+  leyenda = "Nueva etapa",
+  plegable = false,
+  etapas = ETAPAS,
+}) {
   const etiquetaId = useId();
   const [expandido, setExpandido] = useState(false);
-  const seleccionada = ETAPAS.find((etapa) => etapa.valor === valor);
+  const seleccionada = etapas.find((etapa) => etapa.valor === valor) || ETAPAS.find((etapa) => etapa.valor === valor);
   const plegado = plegable && Boolean(seleccionada) && !expandido;
 
   function elegir(siguiente) {
@@ -41,7 +48,7 @@ export function OpcionesEtapa({ valor, onChange, nombre, leyenda = "Nueva etapa"
         </>
       ) : (
         <div className="opciones-etapa__lista" role="radiogroup" aria-labelledby={etiquetaId}>
-          {ETAPAS.map((etapa) => {
+          {etapas.map((etapa) => {
             const activa = valor === etapa.valor;
             return (
               <label

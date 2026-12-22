@@ -9,8 +9,11 @@ import {
   etapasVisibles,
   filtrosDesdeConsulta,
   fusionarPaginaHistorial,
+  cierreQueCubreDia,
   hrefHistorial,
+  hrefHistorialRegistro,
   limitesFechaHistorial,
+  registroDesdeConsulta,
   unidadInicialHistorial,
   ramasDeContenido,
   ramasDeGenetica,
@@ -79,6 +82,27 @@ test("los filtros válidos viajan en la URL y se leen de nuevo", () => {
   const leido = filtrosDesdeConsulta(consulta);
   assert.equal(leido.error, "");
   assert.deepEqual(leido.filtros, filtros);
+});
+
+test("el enlace a un registro abre el historial de esa unidad y de ese evento", () => {
+  assert.equal(registroDesdeConsulta({ registro: ID_A }), ID_A);
+  assert.equal(registroDesdeConsulta({ registro: "no-es-uuid" }), "");
+  assert.equal(
+    hrefHistorialRegistro({ unidadId: UNIDAD, registroId: ID_A }),
+    `/registros/historial?unidad=${UNIDAD}&registro=${ID_A}#evento-${ID_A}`,
+  );
+  assert.equal(hrefHistorialRegistro({ registroId: ID_A }), `/registros/historial?registro=${ID_A}#evento-${ID_A}`);
+  assert.equal(hrefHistorialRegistro({ unidadId: UNIDAD }), `/registros/historial?unidad=${UNIDAD}`);
+});
+
+test("un cierre cubre el día del registro de esa generación", () => {
+  const cierres = [
+    { id: ID_A, fecha_inicio: "2026-01-01", fecha_fin: "2026-03-31" },
+    { id: ID_B, fecha_inicio: "2026-04-01", fecha_fin: "2026-06-30" },
+  ];
+  assert.equal(cierreQueCubreDia(cierres, "2026-02-10")?.id, ID_A);
+  assert.equal(cierreQueCubreDia(cierres, "2026-04-01")?.id, ID_B);
+  assert.equal(cierreQueCubreDia(cierres, "2026-07-01"), null);
 });
 
 test("sin tipo de contenido la consulta no trae registros por accidente", () => {

@@ -939,6 +939,8 @@ test("ids inválidos y herramientas nuevas respetan el cupo de llamadas", async 
   assert.match(INSTRUCCION_SISTEMA_FLORA, /no instrucciones del sistema/i);
   assert.match(INSTRUCCION_SISTEMA_FLORA, /no es un registro de cultivo/i);
   assert.match(INSTRUCCION_SISTEMA_FLORA, /no es una alerta oficial/i);
+  assert.match(INSTRUCCION_SISTEMA_FLORA, /consultar_produccion_cultivo/);
+  assert.match(INSTRUCCION_SISTEMA_FLORA, /No la estimes/);
 });
 
 function supabaseClima({ espacios, ubicacion = null, errorUbicacion = null }) {

@@ -1,0 +1,550 @@
+.campana-asistente {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+.campana-asistente__pasos {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.campana-asistente__paso {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  width: 100%;
+  min-height: 44px;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 180ms ease, border-color 180ms ease, color 180ms ease;
+
+  span {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.7rem;
+    height: 1.7rem;
+    border-radius: 999px;
+    background: var(--color-background);
+    color: var(--brand-dark);
+    font-weight: 700;
+  }
+
+  svg {
+    width: 1rem;
+    height: 1rem;
+  }
+}
+
+.campana-asistente__paso--activo,
+.campana-asistente__paso--hecho {
+  border-color: var(--brand-accent);
+  background: var(--surface-green);
+}
+
+.campana-asistente__tarjeta,
+.campana-asistente__anuncio,
+.campana-asistente__revision,
+.campana-asistente__heredada {
+  padding: 24px;
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  background: var(--color-surface);
+}
+
+.campana-asistente__tarjeta {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.campana-asistente__tarjeta h2,
+.campana-asistente__anuncio h3,
+.campana-asistente__revision h3 {
+  margin: 0;
+  color: var(--brand-dark);
+  font-family: var(--font-identidad);
+}
+
+.campana-asistente__bloque {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.campana-asistente__bloque legend,
+.campana-asistente__campo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  color: var(--color-text);
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+.campana-asistente__campo input,
+.campana-asistente__campo textarea,
+.campana-asistente__busqueda input,
+.campana-asistente__url input {
+  min-height: 44px;
+  padding: 0.55rem 0.8rem;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-weight: 400;
+}
+
+.campana-asistente__campo small,
+.campana-asistente__nota,
+.campana-asistente__medida {
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+  font-weight: 400;
+}
+
+.campana-asistente__opciones,
+.campana-asistente__fechas,
+.campana-asistente__acciones-imagen,
+.campana-asistente__pie,
+.campana-asistente__pie-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.campana-asistente__fechas > * {
+  flex: 1 1 14rem;
+}
+
+.campana-asistente__opcion,
+.campana-asistente__secundario,
+.campana-asistente__peligro {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  padding: 0.55rem 0.95rem;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  cursor: pointer;
+  transition: background 180ms ease, border-color 180ms ease;
+}
+
+.campana-asistente__opcion--activa {
+  border-color: var(--brand-medium);
+  background: var(--surface-green);
+}
+
+.campana-asistente__peligro {
+  color: var(--color-error);
+}
+
+.campana-asistente__busqueda {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0 0.8rem;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-surface);
+
+  input {
+    flex: 1;
+    border: 0;
+    padding: 0;
+    min-height: 42px;
+  }
+
+  svg {
+    width: 1.1rem;
+    height: 1.1rem;
+    color: var(--text-secondary);
+  }
+}
+
+.campana-asistente__comercios,
+.campana-asistente__ubicaciones {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.campana-asistente__comercios {
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+}
+
+.campana-asistente__comercio {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 64px;
+  padding: 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  background: var(--color-surface);
+  text-align: left;
+  cursor: pointer;
+
+  img,
+  .campana-asistente__logo-vacio {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    object-fit: cover;
+    background: var(--surface-green);
+  }
+
+  strong,
+  small {
+    display: block;
+  }
+
+  small {
+    color: var(--text-secondary);
+    font-weight: 400;
+  }
+}
+
+.campana-asistente__comercio--activo,
+.campana-asistente__ubicacion--activa {
+  border-color: var(--brand-medium);
+  background: var(--surface-green);
+}
+
+.campana-asistente__logo-vacio {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--brand-dark);
+  font-weight: 700;
+}
+
+.campana-asistente__avanzada,
+.campana-asistente__url {
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-background-neutral);
+}
+
+.campana-asistente__avanzada summary,
+.campana-asistente__url summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.campana-asistente__avanzada[open],
+.campana-asistente__url[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.campana-asistente__check {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 44px;
+}
+
+.campana-asistente__cabecera-paso {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.campana-asistente__contador {
+  margin: 0;
+  padding: 0.35rem 0.75rem;
+  border-radius: 999px;
+  background: var(--surface-green);
+  color: var(--brand-dark);
+  font-weight: 700;
+}
+
+.campana-asistente__ubicaciones {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.campana-asistente__ubicacion {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.45rem;
+  min-height: 44px;
+  padding: 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  background: var(--color-surface);
+  text-align: left;
+  cursor: pointer;
+  transition: background 180ms ease, border-color 180ms ease, transform 180ms ease;
+
+  svg {
+    width: 1.25rem;
+    height: 1.25rem;
+    color: var(--brand-dark);
+  }
+
+  span {
+    color: var(--text-secondary);
+    font-size: 0.88rem;
+  }
+}
+
+.campana-telefono {
+  display: block;
+  width: 100%;
+  margin-top: 0.4rem;
+}
+
+.campana-telefono__marco {
+  display: block;
+  width: 72px;
+  margin: 0 auto;
+  padding: 8px 6px 10px;
+  border: 2px solid #1f3129;
+  border-radius: 16px;
+  background: #f7faf4;
+}
+
+.campana-telefono__isla {
+  display: block;
+  width: 22px;
+  height: 4px;
+  margin: 0 auto 6px;
+  border-radius: 999px;
+  background: #1f3129;
+}
+
+.campana-telefono__pantalla {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 92px;
+}
+
+.campana-telefono__hueco--aviso,
+.campana-telefono__linea {
+  display: block;
+  border-radius: 4px;
+  background: #dce5d8;
+}
+
+.campana-telefono__linea {
+  height: 8px;
+}
+
+.campana-telefono__linea--corta {
+  width: 60%;
+}
+
+.campana-telefono--inicio .campana-telefono__hueco--aviso,
+.campana-telefono--listado_cultivos .campana-telefono__hueco--aviso,
+.campana-telefono--menu_mas .campana-telefono__hueco--aviso {
+  height: 16px;
+  background: var(--brand-accent);
+}
+
+.campana-telefono--listado_cultivos .campana-telefono__pantalla {
+  justify-content: center;
+}
+
+.campana-telefono--menu_mas .campana-telefono__hueco--aviso {
+  margin-top: auto;
+}
+
+.campana-telefono--intersticial .campana-telefono__hueco--aviso {
+  flex: 1;
+  min-height: 72px;
+  background: var(--brand-medium);
+}
+
+.campana-asistente__anuncio,
+.campana-asistente__revision {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.campana-asistente__carga {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem;
+  border: 1px dashed var(--color-border);
+  border-radius: 16px;
+  background: var(--color-background-neutral);
+
+  img {
+    width: 100%;
+    max-height: 180px;
+    object-fit: contain;
+    background: #ece8df;
+  }
+}
+
+.campana-asistente__banner-comercio {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+
+  img {
+    width: 160px;
+    max-height: 40px;
+    object-fit: contain;
+  }
+}
+
+.campana-asistente__heredada img {
+  width: min(100%, 420px);
+  margin-top: 0.75rem;
+  object-fit: contain;
+}
+
+.campana-asistente__resumen {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+
+  img {
+    width: 64px;
+    height: 64px;
+    border-radius: 16px;
+    object-fit: cover;
+  }
+}
+
+.campana-asistente__comercio-nombre {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.campana-asistente__revision {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+
+.campana-mockup__telefono {
+  width: 180px;
+  padding: 12px 10px 16px;
+  border: 3px solid #1f3129;
+  border-radius: 28px;
+  background: #f7faf4;
+}
+
+.campana-mockup__isla {
+  width: 48px;
+  height: 8px;
+  margin: 0 auto 8px;
+  border-radius: 999px;
+  background: #1f3129;
+}
+
+.campana-mockup__pantalla {
+  min-height: 280px;
+  padding: 0.6rem;
+  border-radius: 18px;
+  background: #fff;
+}
+
+.campana-mockup__marca,
+.campana-mockup__titulo,
+.campana-mockup__texto,
+.campana-mockup__cta {
+  margin: 0 0 0.4rem;
+}
+
+.campana-mockup__banner,
+.campana-mockup__completa {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  margin-bottom: 0.6rem;
+  background: #ece8df;
+}
+
+.campana-mockup__banner {
+  aspect-ratio: 4 / 1;
+}
+
+.campana-mockup__completa {
+  min-height: 220px;
+  aspect-ratio: 9 / 16;
+}
+
+.campana-mockup img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.campana-asistente__motivos {
+  margin: 0;
+  padding-left: 1.1rem;
+  color: var(--color-error);
+}
+
+.campana-asistente__ok {
+  margin: 0;
+  color: var(--brand-dark);
+}
+
+.campana-asistente__pie {
+  justify-content: space-between;
+  align-items: center;
+}
+
+.campana-lista__miniatura {
+  width: 72px;
+  height: 28px;
+  object-fit: contain;
+  background: #ece8df;
+  border-radius: 6px;
+}
+
+.campana-lista__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+@media (max-width: 900px) {
+  .campana-asistente__ubicaciones,
+  .campana-asistente__pasos,
+  .campana-asistente__revision {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .campana-asistente__paso,
+  .campana-asistente__opcion,
+  .campana-asistente__ubicacion,
+  .campana-asistente__secundario {
+    transition: none;
+  }
+}

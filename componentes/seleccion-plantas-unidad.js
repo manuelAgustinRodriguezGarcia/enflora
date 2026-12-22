@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { useActionState, useEffect, useMemo, useRef, useState } from "react";
+import { useActionState, useEffect, useMemo, useState } from "react";
 import { cambiarEtapaMasiva } from "@/app/cultivos/[id]/acciones";
 import { Aparecer } from "@/componentes/aparecer";
 import { Boton } from "@/componentes/boton";
@@ -38,10 +38,12 @@ export function SeleccionPlantasUnidad({
   inicioPorPlanta = {},
   hoy = fechaHoy(),
   iniciarEtapa = false,
+  titulo = "Plantas",
+  seleccionable = true,
+  cierreId = "",
 }) {
   const router = useRouter();
   const reducido = useReducedMotion();
-  const etapaInicial = useRef(false);
   const [seleccionando, setSeleccionando] = useState(false);
   const [modo, setModo] = useState("manual");
   const [ids, setIds] = useState(() => new Set());
@@ -50,6 +52,30 @@ export function SeleccionPlantasUnidad({
   const [etapa, setEtapa] = useState("");
   const [fecha, setFecha] = useState(fechaHoy);
   const [resultado, accion, pendiente] = useActionState(cambiarEtapaMasiva, null);
+  const [arranque, setArranque] = useState(false);
+  const [resultadoVisto, setResultadoVisto] = useState(null);
+
+  if (iniciarEtapa && !arranque && plantas.length > 0) {
+    setArranque(true);
+    setSeleccionando(true);
+    setModo("unidad");
+    setIds(new Set(plantas.map((planta) => planta.id)));
+    setFormAbierto(true);
+    setModalAbierto(false);
+    setEtapa("");
+    setFecha(fechaHoy());
+  }
+
+  if (resultado?.ok && resultado !== resultadoVisto) {
+    setResultadoVisto(resultado);
+    setSeleccionando(false);
+    setModo("manual");
+    setIds(new Set());
+    setFormAbierto(false);
+    setModalAbierto(false);
+    setEtapa("");
+    setFecha(fechaHoy());
+  }
 
   const gruposGenetica = useMemo(() => agruparPlantasPorGenetica(plantas), [plantas]);
   const cantidad = ids.size;
@@ -69,26 +95,7 @@ export function SeleccionPlantasUnidad({
   }, [plantas, ids]);
 
   useEffect(() => {
-    if (!iniciarEtapa || etapaInicial.current || plantas.length === 0) return;
-    etapaInicial.current = true;
-    setSeleccionando(true);
-    setModo("unidad");
-    setIds(new Set(plantas.map((planta) => planta.id)));
-    setFormAbierto(true);
-    setModalAbierto(false);
-    setEtapa("");
-    setFecha(fechaHoy());
-  }, [iniciarEtapa, plantas]);
-
-  useEffect(() => {
     if (!resultado?.ok) return;
-    setSeleccionando(false);
-    setModo("manual");
-    setIds(new Set());
-    setFormAbierto(false);
-    setModalAbierto(false);
-    setEtapa("");
-    setFecha(fechaHoy());
     router.refresh();
   }, [resultado, router]);
 
@@ -158,20 +165,22 @@ export function SeleccionPlantasUnidad({
 
   return (
     <div className={`seleccion-plantas${seleccionando ? " seleccion-plantas--activo" : ""}`}>
-      <div className="seleccion-plantas__cabecera">
-        <h2>Plantas</h2>
-        {plantas.length > 0 ? (
-          seleccionando ? (
-            <Boton type="button" variante="ghost" onClick={salirSeleccion} disabled={pendiente}>
-              Salir
-            </Boton>
-          ) : (
-            <Boton type="button" variante="secundario" onClick={entrarSeleccion}>
-              Seleccionar plantas
-            </Boton>
-          )
-        ) : null}
-      </div>
+      {titulo || (seleccionable && plantas.length > 0) ? (
+        <div className="seleccion-plantas__cabecera">
+          {titulo ? <h2>{titulo}</h2> : <span />}
+          {seleccionable && plantas.length > 0 ? (
+            seleccionando ? (
+              <Boton type="button" variante="ghost" onClick={salirSeleccion} disabled={pendiente}>
+                Salir
+              </Boton>
+            ) : (
+              <Boton type="button" variante="secundario" onClick={entrarSeleccion}>
+                Seleccionar plantas
+              </Boton>
+            )
+          ) : null}
+        </div>
+      ) : null}
 
       {plantas.length === 0 ? (
         <div className="vacio">
@@ -239,7 +248,7 @@ export function SeleccionPlantasUnidad({
             </Aparecer>
           </Aparecer>
 
-          <ListaEntrada>
+          <ListaEntrada className="lista lista--plantas">
             {plantas.map((planta) => {
               const abierta = inicioPorPlanta[planta.id];
               const datos = datosEtapaActual(planta.etapa, abierta ? [abierta] : [], hoy);
@@ -247,7 +256,9 @@ export function SeleccionPlantasUnidad({
                 ? `tarjeta tarjeta--planta tarjeta--${planta.etapa}`
                 : "tarjeta tarjeta--planta";
               const seleccionada = ids.has(planta.id);
-              const href = `/cultivos/${espacioId}/unidades/${unidadId}/plantas/${planta.id}`;
+              const href = cierreId
+                ? `/cultivos/${espacioId}/unidades/${unidadId}/plantas/${planta.id}?cierre=${cierreId}`
+                : `/cultivos/${espacioId}/unidades/${unidadId}/plantas/${planta.id}`;
 
               if (seleccionando) {
                 return (
@@ -309,6 +320,7 @@ export function SeleccionPlantasUnidad({
                     nombre="fecha_ui"
                     valor={fecha}
                     onChange={setFecha}
+                    fechaMaxima={fechaHoy()}
                   />
                   <div className="seleccion-plantas__form-acciones">
                     <Boton type="button" variante="ghost" onClick={() => setFormAbierto(false)} disabled={pendiente}>

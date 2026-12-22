@@ -1,10 +1,16 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import { planificarCreacionRegistros } from "../lib/registro-formulario.js";
 import {
   catalogoParametrosGrupo,
   filtrarCatalogoParametrosPorGrupo,
   PARAMETROS_DESTACADOS_AMBIENTE,
+  parametrosDesdeValores,
+  parsearNumeroParametro,
+  prepararDatosRegistro,
+  textoDecimalParametro,
+  valoresDesdeRegistroParametros,
 } from "../lib/registros.js";
 
 const catalogoVacio = { prioritarias: [], secundarias: [] };
@@ -129,5 +135,64 @@ describe("filtrarCatalogoParametrosPorGrupo", () => {
     const pla = filtrarCatalogoParametrosPorGrupo(items, "plantas");
     assert.equal(pla.length, 1);
     assert.equal(pla[0].origen, "personalizada");
+  });
+});
+
+describe("fecha del registro", () => {
+  it("rechaza una fecha futura", () => {
+    const preparado = prepararDatosRegistro({
+      alcance: "unidad",
+      aplica_a: "plantas",
+      unidad_cultivo_id: "11111111-1111-4111-8111-111111111111",
+      fecha_evento: "2099-01-01T15:00:00.000Z",
+      plantas: [{ id: "22222222-2222-4222-8222-222222222222", nombre: "Una" }],
+    });
+    assert.equal(preparado.error, "La fecha del registro no puede ser futura.");
+  });
+
+  it("el selector del formulario no permite fechas futuras", () => {
+    const formulario = fs.readFileSync("componentes/formulario-registro-cultivo.js", "utf8");
+    assert.match(formulario, /fechaMaxima=\{fechaHoy\(\)\}/);
+  });
+});
+
+describe("decimales de parámetros", () => {
+  const catalogoPh = [
+    {
+      origen: "nativa",
+      clave: "ph",
+      etiqueta: "pH",
+      tipo_valor: "numero",
+    },
+  ];
+
+  it("lee 5.5 y 5,5 como el mismo valor", () => {
+    assert.equal(parsearNumeroParametro("5.5"), 5.5);
+    assert.equal(parsearNumeroParametro("5,5"), 5.5);
+    assert.equal(parsearNumeroParametro(5.5), 5.5);
+  });
+
+  it("guarda el mismo número si el formulario trae punto o coma", () => {
+    const conPunto = parametrosDesdeValores({ "nativa:ph": "5.5" }, catalogoPh);
+    const conComa = parametrosDesdeValores({ "nativa:ph": "5,5" }, catalogoPh);
+    assert.equal(conPunto.error, undefined);
+    assert.equal(conComa.error, undefined);
+    assert.equal(conPunto.parametros[0].valor_numero, 5.5);
+    assert.equal(conComa.parametros[0].valor_numero, 5.5);
+  });
+
+  it("muestra el decimal guardado con coma", () => {
+    assert.equal(textoDecimalParametro(5.5), "5,5");
+    assert.equal(
+      valoresDesdeRegistroParametros([
+        {
+          origen: "nativa",
+          clave_nativa: "ph",
+          tipo_valor: "numero",
+          valor_numero: 5.5,
+        },
+      ])["nativa:ph"],
+      "5,5"
+    );
   });
 });

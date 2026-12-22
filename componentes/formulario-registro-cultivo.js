@@ -1,13 +1,15 @@
 "use client";
 
 import { useActionState, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { CirclePile, PlantPot, Save, X } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Aparecer } from "@/componentes/aparecer";
 import { Boton } from "@/componentes/boton";
+import { PantallaRegistroGuardado } from "@/componentes/pantalla-registro-guardado";
 import { EditorPlantasRegistro } from "@/componentes/editor-plantas-registro";
 import { IconoPreferencia } from "@/componentes/icono-preferencia";
-import { IconoLapiz } from "@/componentes/iconos-ui";
+import { IconoBasura, IconoLapiz } from "@/componentes/iconos-ui";
 import { IconoNavegacion } from "@/componentes/icono-navegacion";
 import { ModalConfirmacion } from "@/componentes/modal-confirmacion";
 import { SeccionMezclaRegistro } from "@/componentes/seccion-mezcla-registro";
@@ -19,7 +21,9 @@ import { SeccionTareaProgramada } from "@/componentes/seccion-tarea-programada";
 import { SelectorFotos } from "@/componentes/selector-fotos";
 import { VisorFotos } from "@/componentes/visor-fotos";
 import { toque, transicionToque } from "@/lib/animaciones";
+import { unidadTieneCultivoActivo } from "@/lib/generaciones-cultivo";
 import { aplicarPlantasIniciales, claveAccionPrecargada, itemPrecargaVisible } from "@/lib/calendario/modelo";
+import { fechaHoy } from "@/lib/etapas";
 import { MAX_FOTOS_POR_REGISTRO } from "@/lib/fotos";
 import { liberarVista, procesarFoto } from "@/lib/fotos-cliente";
 import { mezclaDeRegistro } from "@/lib/mezclas/presentacion";
@@ -30,7 +34,11 @@ import {
   MEDICIONES_MEZCLA,
   mezclaVacia,
 } from "@/lib/mezclas/reglas";
+import { ejecutarEnvioRegistros, payloadRecibeFotosNuevas } from "@/lib/envio-registro";
 import { planificarCreacionRegistros } from "@/lib/registro-formulario";
+import { detalleRegistroHoy } from "@/lib/detalle-registro-hoy";
+import { construirResumenRegistroGuardado } from "@/lib/resumen-registro-guardado";
+import { RUTA_INICIO } from "@/lib/navegacion";
 import {
   agruparPlantasPorGenetica,
   claveParametroRegistro,
@@ -44,6 +52,7 @@ import {
   prepararPlantasRegistro,
   resolverAlcanceRegistro,
   seccionParametrosGrupoVisible,
+  textoDecimalParametro,
   valoresDesdeRegistroParametros,
 } from "@/lib/registros";
 function claveAccion(item) {
@@ -94,6 +103,85 @@ function bloqueadoPorEdicion(editandoId, aplicaEdicion, grupo) {
   return aplicaEdicion !== grupo;
 }
 
+function DetalleHoy({ detalle, cargando, error, onAbrirFoto }) {
+  if (cargando && detalle.vacio) {
+    return <p className="registro-crear__lista-estado">Cargando detalle…</p>;
+  }
+
+  return (
+    <div className="registro-crear__lista-detalle">
+      {detalle.parametros.length ? (
+        <dl className="registro-crear__lista-params">
+          {detalle.parametros.map((item) => (
+            <div key={item.id}>
+              <dt>{item.nombre}</dt>
+              <dd>{item.valor}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : null}
+
+      {detalle.acciones.length ? (
+        <ul className="registro-crear__lista-chips" aria-label="Acciones">
+          {detalle.acciones.map((nombre) => (
+            <li key={nombre}>{nombre}</li>
+          ))}
+        </ul>
+      ) : null}
+
+      {detalle.mezcla ? (
+        <div className="registro-crear__lista-mezcla">
+          <p className="registro-crear__lista-mezcla-titulo">
+            {detalle.mezcla.titulo}
+            {detalle.mezcla.volumen ? ` · ${detalle.mezcla.volumen}` : ""}
+          </p>
+          {detalle.mezcla.componentes.length ? (
+            <ul>
+              {detalle.mezcla.componentes.map((texto) => (
+                <li key={texto}>{texto}</li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
+      ) : null}
+
+      {detalle.observacion ? (
+        <p className="registro-crear__lista-nota">{detalle.observacion}</p>
+      ) : null}
+
+      {detalle.fotos.length ? (
+        <ul className="registro-crear__lista-fotos" aria-label="Fotos del registro">
+          {detalle.fotos.map((foto, indice) => (
+            <li key={foto.id}>
+              <button
+                type="button"
+                className="registro-crear__lista-foto"
+                onClick={() => onAbrirFoto(indice)}
+                aria-label={`Ver foto ${indice + 1} de ${detalle.fotos.length}`}
+              >
+                {foto.url_miniatura ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={foto.url_miniatura} alt="" loading="lazy" decoding="async" />
+                ) : (
+                  <span className="registro-crear__lista-foto-vacia">Foto</span>
+                )}
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : cargando ? (
+        <p className="registro-crear__lista-estado">Cargando fotos…</p>
+      ) : null}
+
+      {error ? <p className="registro-crear__lista-estado registro-crear__lista-estado--error">{error}</p> : null}
+
+      {!cargando && !error && detalle.vacio ? (
+        <p className="registro-crear__lista-estado">Este registro no tiene parámetros ni fotos.</p>
+      ) : null}
+    </div>
+  );
+}
+
 const SIN_ACCIONES_OCULTAS = [];
 
 async function sinPersistencia() {
@@ -112,12 +200,16 @@ function seleccionDeInicio(unidades, seleccion) {
   return { unidadId: unidad.id, modo: "manual", ids: new Set(elegidas) };
 }
 
+const SIN_PLANTAS = [];
+const SIN_CATALOGO = [];
+
 export function FormularioRegistroCultivo({
   unidades = [],
   seguimientoInicial,
   registrosHoy = [],
   accionGuardar = sinPersistencia,
   cargarRegistro = null,
+  eliminarRegistro = null,
   EditorSeguimiento = null,
   registrosHoyControlados = false,
   seleccionInicial = null,
@@ -134,9 +226,12 @@ export function FormularioRegistroCultivo({
   obtenerUrlFoto,
   agendarTarea = null,
   catalogoMezclas = null,
+  hrefInicio = RUTA_INICIO,
+  onVolverInicio = null,
 }) {
   const inicial = partesFechaLocal();
   const reducido = useReducedMotion();
+  const router = useRouter();
   // Si falla la red, la acción no devuelve estado: se convierte en un error visible y reintentable.
   const guardarSeguro = useCallback(
     async (previo, datos) => {
@@ -199,9 +294,25 @@ export function FormularioRegistroCultivo({
   const [opciones, setOpciones] = useState(seguimientoInicial?.opciones || []);
   const [tipoSeguimiento, setTipoSeguimiento] = useState(seguimientoInicial?.tipo || "");
   const [exitosLocales, setExitosLocales] = useState([]);
+  const [eliminadosLocales, setEliminadosLocales] = useState(() => new Set());
+  const [registroPorEliminar, setRegistroPorEliminar] = useState(null);
+  const [eliminandoRegistro, setEliminandoRegistro] = useState(false);
+  const [errorEliminar, setErrorEliminar] = useState("");
   const [errorLocal, setErrorLocal] = useState("");
+  const [hoyExpandidoId, setHoyExpandidoId] = useState("");
+  const [detallesHoy, setDetallesHoy] = useState({});
+  const [cargandoDetalleHoy, setCargandoDetalleHoy] = useState("");
+  const [errorDetalleHoy, setErrorDetalleHoy] = useState("");
+  const [visorHoy, setVisorHoy] = useState({ fotos: [], indice: null });
   const ultimoPayload = useRef(null);
   const ultimoExito = useRef(null);
+  const enviadosExitoRef = useRef([]);
+  const instantaneaExitoRef = useRef(null);
+  const limpiarFormularioRef = useRef(null);
+  const mostrarConfirmacionRef = useRef(null);
+  const [confirmacion, setConfirmacion] = useState(null);
+  const [saliendoInicio, setSaliendoInicio] = useState(false);
+  const huboConfirmacionRef = useRef(false);
   const baseEdicion = useRef(null);
   const edicionSolicitada = useRef("");
   const onGuardadoRef = useRef(onGuardado);
@@ -237,7 +348,7 @@ export function FormularioRegistroCultivo({
     () => unidades.find((item) => item.id === unidadId) || null,
     [unidades, unidadId]
   );
-  const plantas = unidad?.plantas || [];
+  const plantas = unidad?.plantas ?? SIN_PLANTAS;
   const gruposGenetica = useMemo(() => agruparPlantasPorGenetica(plantas), [plantas]);
   const accionesOrdenadas = useMemo(() => {
     const orden = ordenarAccionesRegistro(accionesPrioritarias, opciones, accionesHistoricas);
@@ -325,6 +436,7 @@ export function FormularioRegistroCultivo({
         observacion: datos?.observacion || registro.observacion || "",
         alcance: datos?.alcance || registro.alcance,
         aplica_a: datos?.aplica_a || registro.aplica_a,
+        espacio_id: datos?.espacio_id || registro.espacio_id || "",
         unidad_cultivo_id: datos?.unidad_cultivo_id || registro.unidad_cultivo_id,
         registro_acciones: (datos?.acciones || []).map((item) => ({
           origen: item.origen,
@@ -349,7 +461,58 @@ export function FormularioRegistroCultivo({
       },
       ...lista.filter((item) => item.id !== registro.id),
     ]);
+    setDetallesHoy((actual) => {
+      if (!actual[registro.id]) return actual;
+      const siguiente = { ...actual };
+      delete siguiente[registro.id];
+      return siguiente;
+    });
     onGuardadoRef.current?.(registro);
+  }
+
+  function cantidadFotosConfirmacion() {
+    const existentesRestantes = fotosExistentes.filter((foto) => !fotosQuitar.has(foto.id)).length;
+    const nuevas = fotosNuevas.filter((foto) => foto.estado === "lista").length;
+    return existentesRestantes + nuevas;
+  }
+
+  function mostrarConfirmacionGuardado({ enviados, editado }) {
+    const resumen = construirResumenRegistroGuardado({
+      enviados,
+      unidad,
+      mezcla: instantaneaExitoRef.current?.mezcla || mezcla,
+      catalogoMezclas,
+      fotos: instantaneaExitoRef.current?.fotos ?? cantidadFotosConfirmacion(),
+      editado,
+    });
+    setSaliendoInicio(false);
+    huboConfirmacionRef.current = true;
+    setConfirmacion(resumen);
+    window.scrollTo({ top: 0, left: 0, behavior: reducido ? "auto" : "smooth" });
+  }
+
+  function volverAlInicio() {
+    setSaliendoInicio(true);
+  }
+
+  function hacerOtroRegistro() {
+    setConfirmacion(null);
+    setSaliendoInicio(false);
+    limpiarFormulario(true);
+    setUnidadId("");
+    setModoSeleccion("unidad");
+    setIdsSeleccionados(new Set());
+    setEditorPlantas(false);
+    window.scrollTo({ top: 0, left: 0, behavior: reducido ? "auto" : "smooth" });
+  }
+
+  function alTerminarSalida() {
+    if (!saliendoInicio) return;
+    if (onVolverInicio) {
+      onVolverInicio();
+      return;
+    }
+    router.push(hrefInicio);
   }
 
   // Descarta fotos locales sin tocar Storage (después de guardar, los archivos ya pertenecen al registro).
@@ -363,17 +526,16 @@ export function FormularioRegistroCultivo({
     setVisorIndice(null);
   }
 
-  // Si el servidor rechazó el registro, ya borró los archivos recién subidos: hay que volver a subirlos.
-  // Si dijo "ya guardadas", un envío anterior sí quedó guardado y no hay que tocar nada.
+  // Si el servidor rechazó el registro y borró los archivos, hay que volver a subirlos.
+  // yaGuardado solo llega cuando las fotos acreditan el registro pedido.
   useEffect(() => {
     if (!estado?.error) return;
-    if (estado.archivosLimpiados) subidasRef.current = new Map();
-    // Un envío anterior sí se guardó: se vacía el formulario para no duplicarlo.
+    if (estado.archivosLimpiados || estado.reintentarConFotosNuevas) {
+      subidasRef.current = new Map();
+    }
     if (estado.yaGuardado) {
       reiniciarFotos();
     }
-    // reiniciarFotos solo usa refs y setters estables.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [estado]);
 
   async function seleccionarFotos(archivos) {
@@ -439,13 +601,22 @@ export function FormularioRegistroCultivo({
   }
 
   useEffect(() => {
+    limpiarFormularioRef.current = limpiarFormulario;
+    mostrarConfirmacionRef.current = mostrarConfirmacionGuardado;
+  });
+
+  useEffect(() => {
     if (manejoExitoLocalRef.current) return;
     if (!estado?.ok || !estado.registro?.id) return;
     if (ultimoExito.current === estado) return;
     ultimoExito.current = estado;
 
     aplicarExitoGuardado(ultimoPayload.current, estado.registro);
-    limpiarFormulario(true);
+    mostrarConfirmacionRef.current?.({
+      enviados: [{ datos: ultimoPayload.current }],
+      editado: Boolean(ultimoPayload.current?.id),
+    });
+    limpiarFormularioRef.current?.(true);
   }, [estado]);
 
   function elegirUnidad(siguienteId) {
@@ -583,7 +754,7 @@ export function FormularioRegistroCultivo({
         const siguiente = { ...actual };
         for (const medicion of MEDICIONES_MEZCLA) {
           if (borradorMezcla[medicion.campo] !== "" && !String(siguiente[medicion.clave] || "").trim()) {
-            siguiente[medicion.clave] = borradorMezcla[medicion.campo];
+            siguiente[medicion.clave] = textoDecimalParametro(borradorMezcla[medicion.campo]);
           }
         }
         return siguiente;
@@ -619,6 +790,39 @@ export function FormularioRegistroCultivo({
       setErrorLocal("No se pudo cargar el registro completo.");
     } finally {
       setCargandoEdicion(false);
+    }
+  }
+
+  async function confirmarEliminarRegistro() {
+    if (!registroPorEliminar?.id || !eliminarRegistro || eliminandoRegistro) return;
+    setEliminandoRegistro(true);
+    setErrorEliminar("");
+    const datos = new FormData();
+    datos.set("registro_id", registroPorEliminar.id);
+    datos.set("espacio_id", registroPorEliminar.espacio_id || "");
+    datos.set("unidad_id", registroPorEliminar.unidad_cultivo_id || "");
+    try {
+      const resultado = await eliminarRegistro(null, datos);
+      if (!resultado?.ok) {
+        setErrorEliminar(resultado?.error || "No se pudo eliminar el registro.");
+        return;
+      }
+      const id = registroPorEliminar.id;
+      setEliminadosLocales((actual) => new Set(actual).add(id));
+      setExitosLocales((lista) => lista.filter((item) => item.id !== id));
+      setDetallesHoy((actual) => {
+        if (!actual[id]) return actual;
+        const siguiente = { ...actual };
+        delete siguiente[id];
+        return siguiente;
+      });
+      if (hoyExpandidoId === id) setHoyExpandidoId("");
+      if (editandoId === id) limpiarFormulario(true);
+      setRegistroPorEliminar(null);
+    } catch {
+      setErrorEliminar("No se pudo eliminar. Revisá tu conexión y volvé a intentar.");
+    } finally {
+      setEliminandoRegistro(false);
     }
   }
 
@@ -708,6 +912,10 @@ export function FormularioRegistroCultivo({
 
     if (!alcanceResuelto) {
       return { error: "Seleccioná al menos una planta." };
+    }
+
+    if (fecha > fechaHoy()) {
+      return { error: "La fecha del registro no puede ser futura." };
     }
 
     const fechaEvento = fechaEventoFormulario();
@@ -841,8 +1049,8 @@ export function FormularioRegistroCultivo({
     return { error: "", payloads };
   }
 
-  // Sube a Storage las fotos que todavía no se subieron. Las que ya subieron en un intento previo
-  // se reutilizan (mismo id y ruta): si un envío anterior llegó a guardarse, la base lo detecta.
+  // Sube a Storage las fotos que todavía no se subieron. Un reintento del mismo registro
+  // reutiliza el id. Un choque con otro registro descarta ese id local y sube archivos nuevos.
   async function subirFotosPendientes() {
     const resultado = [];
     for (const item of fotosNuevasRef.current) {
@@ -874,13 +1082,20 @@ export function FormularioRegistroCultivo({
 
     enviandoRef.current = true;
     manejoExitoLocalRef.current = payloads.length > 1 || !editandoId;
+    instantaneaExitoRef.current = {
+      mezcla: { ...mezcla, componentes: [...(mezcla.componentes || [])] },
+      fotos: cantidadFotosConfirmacion(),
+    };
+    enviadosExitoRef.current = [];
 
     try {
+      const editando = Boolean(editandoId);
       let fotosSubidas = null;
-      const necesitaFotos = payloads.some(
-        (item) => item.tipo === "plantas" || item.datos?.aplica_a === "ambiente"
-      );
-      if (necesitaFotos && permitirFotos && fotosNuevasRef.current.length > 0) {
+      const necesitaFotos =
+        permitirFotos &&
+        fotosNuevasRef.current.length > 0 &&
+        payloads.some((item) => payloadRecibeFotosNuevas(item, editando));
+      if (necesitaFotos) {
         setSubiendo(true);
         const subidas = await subirFotosPendientes();
         setSubiendo(false);
@@ -891,52 +1106,43 @@ export function FormularioRegistroCultivo({
         fotosSubidas = subidas.fotos;
       }
 
-      let guardados = 0;
-      for (const item of payloads) {
-        let datos = item.datos;
-        if (
-          fotosSubidas?.length &&
-          (item.tipo === "plantas" || item.datos?.aplica_a === "ambiente")
-        ) {
-          datos = { ...datos, fotos: fotosSubidas };
-        }
-
-        ultimoPayload.current = datos;
-        formData.set("registro", JSON.stringify(datos));
-
-        const resultado =
-          manejoExitoLocalRef.current
+      const corrida = await ejecutarEnvioRegistros({
+        payloads,
+        fotosSubidas,
+        editando,
+        manejoLocal: manejoExitoLocalRef.current,
+        creadoParcial: creadoParcialRef.current,
+        guardar: async (datos) => {
+          ultimoPayload.current = datos;
+          formData.set("registro", JSON.stringify(datos));
+          return manejoExitoLocalRef.current
             ? await guardarSeguro(null, formData)
             : await accion(formData);
+        },
+      });
 
-        if (resultado?.error) {
-          if (creadoParcialRef.current.ambiente && item.tipo === "plantas") {
-            setErrorLocal(
-              `Se guardó el registro de ambiente, pero falló el de plantas: ${resultado.error} Reintentá para completar solo plantas.`
-            );
-          } else {
-            setErrorLocal(resultado.error);
+      if (!corrida.delegado) {
+        for (const item of corrida.enviados) {
+          if (item.resultado && !item.resultado.error) {
+            aplicarExitoGuardado(item.datos, item.resultado.registro);
+            enviadosExitoRef.current.push({ datos: item.datos });
           }
-          if (resultado.archivosLimpiados) subidasRef.current = new Map();
-          if (resultado.yaGuardado) {
-            if (item.tipo === "ambiente") creadoParcialRef.current.ambiente = true;
-            if (item.tipo === "plantas") creadoParcialRef.current.plantas = true;
-          }
-          return;
         }
-
-        if (!manejoExitoLocalRef.current) {
-          return;
-        }
-
-        if (item.tipo === "ambiente") creadoParcialRef.current.ambiente = true;
-        if (item.tipo === "plantas") creadoParcialRef.current.plantas = true;
-        aplicarExitoGuardado(datos, resultado.registro);
-        guardados += 1;
       }
-
-      if (manejoExitoLocalRef.current && guardados === payloads.length) {
-        creadoParcialRef.current = { ambiente: false, plantas: false };
+      if (corrida.descartarFotosLocales) subidasRef.current = new Map();
+      creadoParcialRef.current = corrida.limpiar
+        ? { ambiente: false, plantas: false }
+        : corrida.marcas;
+      if (corrida.error) {
+        setErrorLocal(corrida.error);
+        return;
+      }
+      if (corrida.delegado) return;
+      if (corrida.limpiar) {
+        mostrarConfirmacionGuardado({
+          enviados: enviadosExitoRef.current,
+          editado: Boolean(editandoId),
+        });
         limpiarFormulario(true);
       }
     } finally {
@@ -946,12 +1152,14 @@ export function FormularioRegistroCultivo({
     }
   }
 
-  const listaHoy = registrosHoyControlados
-    ? registrosHoy
-    : [
-        ...exitosLocales,
-        ...registrosHoy.filter((item) => !exitosLocales.some((local) => local.id === item.id)),
-      ];
+  const listaHoy = (
+    registrosHoyControlados
+      ? registrosHoy
+      : [
+          ...exitosLocales,
+          ...registrosHoy.filter((item) => !exitosLocales.some((local) => local.id === item.id)),
+        ]
+  ).filter((item) => !eliminadosLocales.has(item.id));
   const numeroRegistroHoy = new Map(
     [...listaHoy]
       .sort((a, b) => {
@@ -962,15 +1170,43 @@ export function FormularioRegistroCultivo({
       .map((item, indice) => [item.id, indice + 1])
   );
 
-  const opcionesUnidad = unidades.map((item) => ({
-    valor: item.id,
-    nombre: item.nombre,
-    espacio: item.espacio_nombre || "",
-    etiqueta: item.espacio_nombre ? `${item.nombre} en ${item.espacio_nombre}` : item.nombre,
-    cantidadPlantas: Array.isArray(item.plantas) ? item.plantas.length : 0,
-  }));
+  const opcionesUnidad = unidades
+    .filter((item) => unidadTieneCultivoActivo(item.plantas) || item.id === unidadId)
+    .map((item) => ({
+      valor: item.id,
+      nombre: item.nombre,
+      espacio: item.espacio_nombre || "",
+      etiqueta: item.espacio_nombre ? `${item.nombre} en ${item.espacio_nombre}` : item.nombre,
+      cantidadPlantas: Array.isArray(item.plantas) ? item.plantas.length : 0,
+    }));
 
-  const bloqueado = pendiente || cargandoEdicion || subiendo;
+  async function alternarDetalleHoy(item) {
+    const id = item?.id;
+    if (!id) return;
+    if (hoyExpandidoId === id) {
+      setHoyExpandidoId("");
+      setErrorDetalleHoy("");
+      return;
+    }
+    setHoyExpandidoId(id);
+    setErrorDetalleHoy("");
+    if (detallesHoy[id] || !cargarRegistro) return;
+    setCargandoDetalleHoy(id);
+    try {
+      const respuesta = await cargarRegistro(id);
+      if (respuesta?.error || !respuesta?.registro) {
+        setErrorDetalleHoy(respuesta?.error || "No se pudo cargar el detalle.");
+        return;
+      }
+      setDetallesHoy((actual) => ({ ...actual, [id]: respuesta.registro }));
+    } catch {
+      setErrorDetalleHoy("No se pudo cargar el detalle.");
+    } finally {
+      setCargandoDetalleHoy((actual) => (actual === id ? "" : actual));
+    }
+  }
+
+  const bloqueado = pendiente || cargandoEdicion || subiendo || eliminandoRegistro;
   const bloqueoAmbiente = bloqueado || bloqueadoPorEdicion(editandoId, aplicaEdicion, "ambiente");
   const bloqueoPlantas = bloqueado || bloqueadoPorEdicion(editandoId, aplicaEdicion, "plantas");
   const cantidadParametros = useMemo(() => {
@@ -996,8 +1232,27 @@ export function FormularioRegistroCultivo({
       .map((item) => item.etiqueta);
   }, [accionesOrdenadas, accionesElegidas]);
 
+  const vistaExito = Boolean(confirmacion) || saliendoInicio;
+
   return (
-    <div className="registro-crear">
+    <div className={`registro-crear${vistaExito ? " registro-crear--exito" : ""}`}>
+      <AnimatePresence mode="wait" onExitComplete={alTerminarSalida}>
+        {saliendoInicio ? null : confirmacion ? (
+          <PantallaRegistroGuardado
+            key="exito"
+            resumen={confirmacion}
+            onVolverInicio={volverAlInicio}
+            onOtroRegistro={hacerOtroRegistro}
+          />
+        ) : (
+          <motion.div
+            key="formulario"
+            className="registro-crear__vista"
+            initial={reducido || !huboConfirmacionRef.current ? false : { opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={reducido ? { opacity: 0 } : { opacity: 0, y: -8 }}
+            transition={reducido ? { duration: 0 } : { duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+          >
       {unidad ? (
         <div className="registro-crear__pill" role="status">
           <span className="registro-crear__pill-icono" aria-hidden="true">
@@ -1015,9 +1270,6 @@ export function FormularioRegistroCultivo({
       <form className="formulario registro-crear__formulario" action={enviar}>
         {estado?.error ? <p className="formulario__error">{estado.error}</p> : null}
         {errorLocal ? <p className="formulario__error">{errorLocal}</p> : null}
-        <Aparecer visible={Boolean(estado?.ok) && !pendiente && !errorLocal && !estado?.error}>
-          <p className="registro-crear__ok">Registro guardado. Podés cargar otro o editar uno de hoy.</p>
-        </Aparecer>
         {editandoId ? (
           <p className="registro-crear__editando">
             Editando un registro existente.{" "}
@@ -1067,6 +1319,7 @@ export function FormularioRegistroCultivo({
                 id="registro-fecha"
                 deshabilitado={bloqueado}
                 sinIcono
+                fechaMaxima={fechaHoy()}
               />
             </div>
           </div>
@@ -1196,11 +1449,12 @@ export function FormularioRegistroCultivo({
               {EditorSeguimiento ? (
                 <button
                   type="button"
-                  className="registro-crear__enlace"
+                  className="registro-crear__editar"
+                  aria-label={configurar ? "Cerrar" : "Editar"}
                   onClick={() => setConfigurar((valor) => !valor)}
                   disabled={bloqueado}
                 >
-                  {configurar ? "Cerrar" : "Editar"}
+                  <IconoLapiz />
                 </button>
               ) : null}
             </div>
@@ -1234,8 +1488,8 @@ export function FormularioRegistroCultivo({
           }
           deshabilitado={bloqueoPlantas}
           disponible={Boolean(catalogoMezclas?.disponible)}
-          productos={catalogoMezclas?.productos || []}
-          recetas={catalogoMezclas?.recetas || []}
+          productos={catalogoMezclas?.productos || SIN_CATALOGO}
+          recetas={catalogoMezclas?.recetas || SIN_CATALOGO}
           mezcla={mezcla}
           onChange={setMezcla}
         />
@@ -1333,27 +1587,83 @@ export function FormularioRegistroCultivo({
             <ul className="registro-crear__lista">
               {listaHoy.map((item) => {
                 const hora = etiquetaHora(item.fecha_evento);
-                const etiquetaTipo =
-                  item.aplica_a === "ambiente" ? "Ambiente" : "Plantas";
+                const numero = numeroRegistroHoy.get(item.id);
+                const expandido = hoyExpandidoId === item.id;
+                const registroDetalle = detallesHoy[item.id] || item;
+                const detalle = detalleRegistroHoy(registroDetalle);
+                const detalleId = `registro-hoy-detalle-${item.id}`;
                 return (
-                  <li key={item.id}>
-                    <span className="registro-crear__lista-lado">
-                      <span className="registro-crear__lista-hora">{hora || "—"}</span>
-                      <span className="registro-crear__lista-tipo">{etiquetaTipo}</span>
-                    </span>
-                    <span className="registro-crear__lista-texto">
-                      Registro #{numeroRegistroHoy.get(item.id)}
-                    </span>
-                    {cargarRegistro ? (
+                  <li
+                    key={item.id}
+                    className={expandido ? "registro-crear__lista-item--abierto" : undefined}
+                  >
+                    <div className="registro-crear__lista-fila">
                       <button
                         type="button"
-                        className="registro-crear__enlace registro-crear__lista-editar"
-                        onClick={() => cargarEdicion(item)}
-                        disabled={bloqueado}
+                        className="registro-crear__lista-abrir"
+                        aria-expanded={expandido}
+                        aria-controls={detalleId}
+                        onClick={() => alternarDetalleHoy(item)}
                       >
-                        Editar
+                        <span className="registro-crear__lista-lado">
+                          <span className="registro-crear__lista-hora">{hora || "—"}</span>
+                          <span className="registro-crear__lista-texto">Registro #{numero}</span>
+                        </span>
                       </button>
-                    ) : null}
+                      {cargarRegistro || eliminarRegistro ? (
+                        <span className="registro-crear__lista-acciones">
+                          {cargarRegistro ? (
+                            <Boton
+                              type="button"
+                              className="boton boton--secundario boton--icono"
+                              aria-label={`Editar registro #${numero}`}
+                              onClick={() => cargarEdicion(item)}
+                              disabled={bloqueado}
+                            >
+                              <IconoLapiz />
+                            </Boton>
+                          ) : null}
+                          {eliminarRegistro ? (
+                            <Boton
+                              type="button"
+                              className="boton boton--destructivo boton--icono"
+                              aria-label={`Eliminar registro #${numero}`}
+                              onClick={() => {
+                                setErrorEliminar("");
+                                setRegistroPorEliminar(item);
+                              }}
+                              disabled={bloqueado}
+                            >
+                              <IconoBasura />
+                            </Boton>
+                          ) : null}
+                        </span>
+                      ) : null}
+                    </div>
+                    <AnimatePresence initial={false}>
+                      {expandido ? (
+                        <motion.div
+                          id={detalleId}
+                          key={detalleId}
+                          className="registro-crear__lista-cuerpo"
+                          initial={reducido ? { height: "auto", opacity: 1 } : { height: 0, opacity: 0 }}
+                          animate={{ height: "auto", opacity: 1 }}
+                          exit={reducido ? { height: "auto", opacity: 1 } : { height: 0, opacity: 0 }}
+                          transition={
+                            reducido ? { duration: 0 } : { duration: 0.28, ease: [0.22, 1, 0.36, 1] }
+                          }
+                        >
+                          <DetalleHoy
+                            detalle={detalle}
+                            cargando={cargandoDetalleHoy === item.id}
+                            error={expandido ? errorDetalleHoy : ""}
+                            onAbrirFoto={(indice) =>
+                              setVisorHoy({ fotos: detalle.fotos, indice })
+                            }
+                          />
+                        </motion.div>
+                      ) : null}
+                    </AnimatePresence>
                   </li>
                 );
               })}
@@ -1419,6 +1729,9 @@ export function FormularioRegistroCultivo({
           </div>
         </Aparecer>
       ) : null}
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       <VisorFotos
         fotos={fotosExistentes}
@@ -1426,6 +1739,14 @@ export function FormularioRegistroCultivo({
         indice={visorIndice}
         onCambiar={setVisorIndice}
         onCerrar={() => setVisorIndice(null)}
+      />
+
+      <VisorFotos
+        fotos={visorHoy.fotos}
+        obtenerUrl={obtenerUrlFoto}
+        indice={visorHoy.indice}
+        onCambiar={(indice) => setVisorHoy((actual) => ({ ...actual, indice }))}
+        onCerrar={() => setVisorHoy({ fotos: [], indice: null })}
       />
 
       <ModalConfirmacion
@@ -1437,6 +1758,25 @@ export function FormularioRegistroCultivo({
         textoCancelar="Cancelar"
         varianteConfirmar="destructivo"
         onConfirmar={confirmarQuitarExistente}
+      />
+
+      <ModalConfirmacion
+        abierto={Boolean(registroPorEliminar)}
+        onCerrar={() => {
+          if (eliminandoRegistro) return;
+          setRegistroPorEliminar(null);
+          setErrorEliminar("");
+        }}
+        titulo="¿Eliminar este registro?"
+        descripcion="Se elimina este registro con sus acciones, parámetros y plantas asociadas."
+        textoConfirmar="Eliminar"
+        textoCancelar="Cancelar"
+        pendiente={eliminandoRegistro}
+        error={errorEliminar}
+        onConfirmar={confirmarEliminarRegistro}
+        icono={<IconoBasura />}
+        varianteIcono="eliminar"
+        varianteConfirmar="destructivo"
       />
     </div>
   );

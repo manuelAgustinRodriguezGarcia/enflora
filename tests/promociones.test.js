@@ -21,6 +21,7 @@ import {
   evaluarCampanaPublica,
   modalEnVentana,
   segmentosDeCuenta,
+  superficieBannerSeccion,
   superficiePermitePublicidad,
   textoPromocionPlus,
 } from "../lib/promociones.js";
@@ -120,6 +121,20 @@ test("el precio sale del plan y los beneficios futuros no se anuncian como dispo
   assert.equal(superficiePermitePublicidad("/registro"), false);
   assert.equal(superficiePermitePublicidad("/pagos/plus"), false);
   assert.equal(superficiePermitePublicidad("/onboarding"), false);
+  assert.equal(superficiePermitePublicidad("/partners"), false);
+  assert.equal(superficiePermitePublicidad("/partners-info"), false);
+  assert.equal(superficieBannerSeccion("/geneticas"), true);
+  assert.equal(superficieBannerSeccion("/cultivos"), true);
+  assert.equal(superficieBannerSeccion("/inicio"), true);
+  assert.equal(superficieBannerSeccion("/galeria"), true);
+  assert.equal(superficieBannerSeccion("/perfil"), true);
+  assert.equal(superficieBannerSeccion("/flora"), false);
+  assert.equal(superficieBannerSeccion("/flora/soluciones"), false);
+  assert.equal(superficieBannerSeccion("/registro"), false);
+  assert.equal(superficieBannerSeccion("/partners"), false);
+  assert.equal(superficieBannerSeccion("/partners-info"), false);
+  assert.equal(superficieBannerSeccion("/registros"), false);
+  assert.equal(superficieBannerSeccion("/registros/historial"), true);
 });
 
 test("el admin no deja activar un upsell de Plus ni publicar sin permiso", () => {

@@ -3,16 +3,22 @@ import { EnlaceVolver } from "@/componentes/enlace-volver";
 import { FormularioEditarPlanta } from "@/componentes/formulario-editar-planta";
 import { TransicionVista } from "@/componentes/transicion-vista";
 import { leerDetallePlanta } from "@/lib/geneticas/datos";
+import { hrefFichaCultivo, hrefPlantaCultivo, leerCierreConsulta } from "@/lib/generaciones-cultivo";
 import { configuracionLista } from "@/lib/supabase/configuracion";
 import { crearClienteServidor, obtenerSesionRapida } from "@/lib/supabase/servidor";
 
-export default async function PaginaEditarPlanta({ params }) {
+export default async function PaginaEditarPlanta({ params, searchParams }) {
   const { id, unidadId, plantaId } = await params;
+  const consulta = await searchParams;
+  const cierreId = leerCierreConsulta(consulta?.cierre);
 
   if (!configuracionLista()) {
     return (
       <section className="espacio">
-        <EnlaceVolver href={`/cultivos/${id}/unidades/${unidadId}`} etiqueta="Volver a la unidad" />
+        <EnlaceVolver
+          href={hrefFichaCultivo({ espacioId: id, unidadId, cierreId })}
+          etiqueta="Volver a la unidad"
+        />
         <p>Falta la configuración de Supabase.</p>
       </section>
     );
@@ -62,9 +68,9 @@ export default async function PaginaEditarPlanta({ params }) {
 
   return (
     <TransicionVista>
-      <section className="espacio">
+      <section className="espacio espacio--formulario">
         <EnlaceVolver
-          href={`/cultivos/${id}/unidades/${unidadId}/plantas/${planta.id}`}
+          href={hrefPlantaCultivo({ espacioId: id, unidadId, plantaId: planta.id, cierreId })}
           etiqueta="Volver a la planta"
         />
         <h1>Editar planta</h1>

@@ -112,6 +112,13 @@ body:has(.ruleta-juego) {
     height: 1.6rem;
   }
 
+  &__logo-demo {
+    display: block;
+    width: 5.35rem;
+    height: 1.6rem;
+    background: url("/logos/enflora-logo-apaisado-light.svg") left center / contain no-repeat;
+  }
+
   &__pantalla {
     position: relative;
     display: flex;
@@ -169,6 +176,11 @@ body:has(.ruleta-juego) {
     &__logo {
       height: 2rem;
     }
+
+    &__logo-demo {
+      width: 6.7rem;
+      height: 2rem;
+    }
   }
 }
 
@@ -214,6 +226,22 @@ body:has(.ruleta-juego) {
     background: $rosa;
     color: $verde-oscuro;
   }
+}
+
+.ruleta-demo-aviso {
+  margin: 0;
+  align-self: center;
+  max-width: 22rem;
+  padding: 0.4rem 0.85rem;
+  border-radius: 999px;
+  background: $rosa;
+  color: $verde-oscuro;
+  font-family: var(--font-identidad);
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: center;
+  text-wrap: balance;
 }
 
 .ruleta-acciones {

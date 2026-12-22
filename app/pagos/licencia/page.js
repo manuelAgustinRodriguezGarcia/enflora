@@ -8,6 +8,7 @@ import {
   formatearCentavosArs,
   formatearCotizacion,
   importeLicenciaCentavos,
+  PRECIO_LICENCIA_USD_CENTAVOS,
 } from "@/lib/pagos/dinero";
 import {
   DIAS_ALERTA_COTIZACION,
@@ -101,6 +102,7 @@ export default async function PaginaLicencia({ searchParams }) {
   const activas = new Set(cobertura.keys());
   const ciclos = ciclosRespuesta.data || [];
   const elegibles = ciclos.filter((ciclo) => ciclo.estado === "activo" && !activas.has(ciclo.id));
+  const precioUsd = PRECIO_LICENCIA_USD_CENTAVOS / 100;
   const centavos = cotizacion.ok ? importeLicenciaCentavos(cotizacion.cotizacion.venta) : null;
   const prueba = leerAmbientePagos().ambiente === "prueba";
   const puedeNuevo = unidades.length > 0;
@@ -110,7 +112,7 @@ export default async function PaginaLicencia({ searchParams }) {
       <header className="pago__encabezado">
         <h1>Licencia por cultivo</h1>
         <p>
-          Un pago único de USD 30 para un ciclo. La carpa o la sala se pueden volver a usar: el ciclo siguiente se contrata aparte. Finalizar un ciclo no libera la licencia.
+          Un pago único de USD {precioUsd} para un ciclo. La carpa o la sala se pueden volver a usar: el ciclo siguiente se contrata aparte. Finalizar un ciclo no libera la licencia.
         </p>
         {prueba ? (
           <p className="pago__nota">
@@ -216,7 +218,7 @@ export default async function PaginaLicencia({ searchParams }) {
           <dl className="pago__resumen">
             <div>
               <dt>Precio original</dt>
-              <dd>USD 30</dd>
+              <dd>USD {precioUsd}</dd>
             </div>
             <div>
               <dt>Dólar billete vendedor</dt>

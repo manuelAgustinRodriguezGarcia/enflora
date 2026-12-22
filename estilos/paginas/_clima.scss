@@ -318,9 +318,25 @@
   text-wrap: balance;
 }
 
+.clima-mini__configurar-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+}
+
 .clima-mini__configurar .boton {
   border-radius: 999px;
   padding-inline: 1.15rem;
+}
+
+.clima-mini__configurar-error {
+  margin: 0;
+  max-width: 16rem;
+  color: var(--color-destructive, #9b2c2c);
+  font-size: var(--font-size-meta, 0.8rem);
+  line-height: 1.35;
 }
 
 .perfil-clima {
@@ -363,6 +379,29 @@
   border: 1px solid var(--color-border);
   border-radius: 1rem;
   background: var(--color-surface);
+}
+
+.perfil-notificaciones {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--color-border);
+  scroll-margin-top: 5.5rem;
+
+  h2 {
+    margin: 0;
+    font-family: var(--font-identidad);
+    font-size: 1.15rem;
+    color: var(--color-primary);
+  }
+}
+
+.perfil-notificaciones__aviso {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-body-small);
+  line-height: 1.5;
 }
 
 .clima-mini__brillo {
@@ -567,6 +606,11 @@
   font-size: 0.75rem;
   font-weight: 600;
   line-height: 1.35;
+
+  .marca-enflora {
+    font-weight: 600;
+    letter-spacing: -0.045em;
+  }
 }
 
 .clima-mini__aviso--oficial {

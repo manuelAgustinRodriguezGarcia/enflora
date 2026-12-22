@@ -1,12 +1,32 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Boton } from "@/componentes/boton";
 import { IconoNavegacion } from "@/componentes/icono-navegacion";
 import { SelectorFecha } from "@/componentes/selector-fecha";
 import { Aparecer } from "@/componentes/aparecer";
 import { fechaHoy } from "@/lib/etapas";
-import { fechaMananaLocal, plantasIdsParaTarea } from "@/lib/tareas-programadas";
+import {
+  etiquetaCuandoTareaAgendada,
+  fechaMananaLocal,
+  plantasIdsParaTarea,
+} from "@/lib/tareas-programadas";
+
+async function agendarTareaEnPantalla(formulario) {
+  try {
+    const respuesta = await fetch("/api/tareas/agendar", {
+      method: "POST",
+      body: formulario,
+    });
+    const datos = await respuesta.json().catch(() => null);
+    if (!respuesta.ok) {
+      return { error: datos?.error || "No se pudo agendar la tarea." };
+    }
+    return datos?.ok ? datos : { error: datos?.error || "No se pudo agendar la tarea." };
+  } catch {
+    return { error: "No se pudo agendar la tarea." };
+  }
+}
 
 export function SeccionTareaProgramada({
   agendarTarea,
@@ -20,7 +40,8 @@ export function SeccionTareaProgramada({
   const hoy = fechaHoy();
   const [descripcion, setDescripcion] = useState("");
   const [fecha, setFecha] = useState(hoy);
-  const [estado, accion, pendiente] = useActionState(agendarTarea, null);
+  const [estado, setEstado] = useState(null);
+  const [pendiente, setPendiente] = useState(false);
   const enviandoRef = useRef(false);
 
   useEffect(() => {
@@ -50,14 +71,16 @@ export function SeccionTareaProgramada({
     return datos;
   }
 
-  function enviar(fechaElegida) {
+  async function enviar(fechaElegida) {
     if (!agendarTarea || !unidadId || pendiente || enviandoRef.current) return;
     if (!descripcion.trim()) return;
     enviandoRef.current = true;
-    accion(armarDatos(fechaElegida));
-    window.setTimeout(() => {
-      enviandoRef.current = false;
-    }, 600);
+    setPendiente(true);
+    setEstado(null);
+    const resultado = await agendarTareaEnPantalla(armarDatos(fechaElegida));
+    setEstado(resultado);
+    setPendiente(false);
+    enviandoRef.current = false;
   }
 
   if (!agendarTarea) return null;
@@ -139,9 +162,14 @@ export function SeccionTareaProgramada({
       ) : null}
 
       <Aparecer visible={Boolean(estado?.ok) && !pendiente}>
-        <p className="registro-crear__exito" role="status">
-          {estado?.mensaje || "Tarea agendada."}
-        </p>
+        <div className="registro-crear__exito" role="status">
+          {estado?.descripcion ? (
+            <p className="registro-crear__exito-nombre">{estado.descripcion}</p>
+          ) : null}
+          <p className="registro-crear__exito-cuando">
+            Agendada para: {etiquetaCuandoTareaAgendada(estado?.fecha, hoy)}
+          </p>
+        </div>
       </Aparecer>
     </section>
   );

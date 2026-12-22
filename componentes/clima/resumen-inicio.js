@@ -1,20 +1,7 @@
 import Link from "next/link";
-import { EnlaceBoton } from "@/componentes/boton";
 import { TarjetaClima as TarjetaClimaVista } from "@/componentes/clima/tarjeta-clima";
+import { TarjetaConfigurarInicio } from "@/componentes/clima/tarjeta-configurar-inicio";
 import { mensajeClima } from "@/lib/clima/constantes";
-
-function TarjetaConfigurar() {
-  return (
-    <li>
-      <article className="clima-mini clima-mini--configurar">
-        <div className="clima-mini__configurar">
-          <p className="clima-mini__configurar-texto">Configurá el clima para que Flora te pueda avisar</p>
-          <EnlaceBoton href="/perfil#clima">Ir a clima</EnlaceBoton>
-        </div>
-      </article>
-    </li>
-  );
-}
 
 function TarjetaSimple({ lugar }) {
   return (
@@ -55,7 +42,7 @@ export function ResumenClimaInicio({ clima }) {
   const sinConfigurar = clima.estado !== "no_disponible" && listos.length === 0 && otros.length === 0;
 
   return (
-    <section className="inicio__seccion" aria-label="Clima">
+    <section className="inicio__seccion inicio__seccion--clima" aria-label="Clima">
       {clima.estado === "no_disponible" ? <p className="inicio__vacio">{mensajeClima("no_disponible")}</p> : null}
       {listos.length || otros.length || sinConfigurar ? (
         <ul className="clima-minis">
@@ -65,7 +52,7 @@ export function ResumenClimaInicio({ clima }) {
           {otros.map((lugar) => (
             <TarjetaSimple key={lugar.espacioId} lugar={lugar} />
           ))}
-          {sinConfigurar ? <TarjetaConfigurar /> : null}
+          {sinConfigurar ? <TarjetaConfigurarInicio /> : null}
         </ul>
       ) : null}
     </section>

@@ -1,6 +1,20 @@
 "use client";
 
+import { FileChartColumn, Images, PlantPot } from "lucide-react";
 import { fechaCorta, fechaLarga, tarjetasResumen } from "@/lib/demo/historial/historial-demo";
+
+function IconoCifra({ clave }) {
+  switch (clave) {
+    case "dias":
+      return <FileChartColumn className="historial-cifra__icono" strokeWidth={1.75} aria-hidden="true" />;
+    case "fotos":
+      return <Images className="historial-cifra__icono" strokeWidth={1.75} aria-hidden="true" />;
+    case "plantas":
+      return <PlantPot className="historial-cifra__icono" strokeWidth={1.75} aria-hidden="true" />;
+    default:
+      return null;
+  }
+}
 
 export function HistorialResumen({ historial, modoApp = false }) {
   const tarjetas = tarjetasResumen(historial);
@@ -15,8 +29,11 @@ export function HistorialResumen({ historial, modoApp = false }) {
       <ul className="historial-cifras">
         {tarjetas.map((tarjeta) => (
           <li key={tarjeta.clave} className="tarjeta historial-cifra">
-            <span className="historial-cifra__valor">{tarjeta.valor}</span>
-            <span className="historial-cifra__etiqueta">{tarjeta.etiqueta}</span>
+            <IconoCifra clave={tarjeta.clave} />
+            <span className="historial-cifra__texto">
+              <span className="historial-cifra__etiqueta">{tarjeta.etiqueta}</span>
+              <span className="historial-cifra__valor">{tarjeta.valor}</span>
+            </span>
           </li>
         ))}
       </ul>

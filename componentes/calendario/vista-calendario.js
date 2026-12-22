@@ -2,13 +2,19 @@
 
 import { useEffect, useRef, useState } from "react";
 import { CalendarPlus, Check } from "lucide-react";
+import { Boton } from "@/componentes/boton";
 import { BotonEstado } from "@/componentes/calendario/boton-estado";
 import { FiltrosCalendario } from "@/componentes/calendario/filtros-calendario";
 import { FormularioTarea } from "@/componentes/calendario/formulario-tarea";
 import { TarjetaMes } from "@/componentes/calendario/tarjeta-mes";
 import { FabNuevoChatFlora } from "@/componentes/flora/fab-nuevo-chat-flora";
 import { cargarVistaCalendario, completarTarea, reabrirTarea } from "@/app/calendario/acciones";
-import { hrefCalendario, normalizarConsulta } from "@/lib/calendario/modelo";
+import {
+  hrefCalendario,
+  normalizarConsulta,
+  recortarTareasFinalizadas,
+  TAREAS_FINALIZADAS_INICIALES,
+} from "@/lib/calendario/modelo";
 
 function textoCuando(fecha, hora) {
   const partes = String(fecha || "").split("-");
@@ -41,6 +47,34 @@ function Retorno({ filtros, tarea }) {
 
 function corteDe(filtros) {
   return `${filtros.mes}|${filtros.unidad}|${filtros.estado}`;
+}
+
+function ItemTarea({ tarea, filtros, espacios, foco }) {
+  const hecha = tarea.estado === "completada";
+  const unidad = nombreCultivo(espacios, tarea.unidadId);
+  const cuando = textoCuando(tarea.fecha, tarea.hora);
+  const clase = ["calendario__item", foco ? "calendario__item--foco" : "", hecha ? "calendario__item--hecha" : ""]
+    .filter(Boolean)
+    .join(" ");
+
+  return (
+    <li id={`tarea-${tarea.id}`} className={clase}>
+      <BotonEstado
+        action={hecha ? reabrirTarea : completarTarea}
+        etiqueta={hecha ? <Check size={14} strokeWidth={2.75} aria-hidden="true" /> : null}
+        ariaLabel={hecha ? "Volver a pendiente" : "Marcar como completada"}
+        presionado={hecha}
+        className={hecha ? "calendario__check calendario__check--hecha" : "calendario__check"}
+      >
+        <Retorno filtros={filtros} tarea={tarea} />
+      </BotonEstado>
+      <div className="calendario__item-cuerpo">
+        <p className="calendario__titulo">{tarea.descripcion}</p>
+        {cuando ? <span className="calendario__pill">{cuando}</span> : null}
+        {unidad ? <p className="calendario__unidad">{unidad}</p> : null}
+      </div>
+    </li>
+  );
 }
 
 function escribirUrl(filtros) {
@@ -81,9 +115,17 @@ function conFecha(base, siguiente) {
 
 export function VistaCalendario({ datos: iniciales }) {
   const [datos, setDatos] = useState(iniciales);
+  const [finalizadasVisibles, setFinalizadasVisibles] = useState(TAREAS_FINALIZADAS_INICIALES);
+  const [unidadVista, setUnidadVista] = useState(iniciales.filtros.unidad);
   const cache = useRef(new Map([[corteDe(iniciales.filtros), iniciales]]));
   const pedido = useRef(0);
   const { filtros, espacios, tareasMes, tareasDia, proximas, enfocada } = datos;
+  const finalizadas = datos.finalizadas || [];
+
+  if (filtros.unidad !== unidadVista) {
+    setUnidadVista(filtros.unidad);
+    setFinalizadasVisibles(TAREAS_FINALIZADAS_INICIALES);
+  }
 
   useEffect(() => {
     if (!filtros.tarea) return;
@@ -122,6 +164,7 @@ export function VistaCalendario({ datos: iniciales }) {
       tareasMes: [],
       tareasDia: [],
       proximas: mismaLista ? prev.proximas : [],
+      finalizadas: mismaLista ? prev.finalizadas || [] : [],
     }));
     escribirUrl(siguiente);
 
@@ -164,7 +207,10 @@ export function VistaCalendario({ datos: iniciales }) {
   );
   const listaBase = filtros.fecha ? tareasDia : filtros.estado === "pendiente" ? proximas : tareasMes;
   const lista =
-    enfocada && filtros.tarea === enfocada.id && !listaBase.some((tarea) => tarea.id === enfocada.id)
+    enfocada &&
+    filtros.tarea === enfocada.id &&
+    enfocada.estado !== "completada" &&
+    !listaBase.some((tarea) => tarea.id === enfocada.id)
       ? [enfocada, ...listaBase]
       : listaBase;
   const tituloLista = filtros.fecha
@@ -174,6 +220,15 @@ export function VistaCalendario({ datos: iniciales }) {
       : "Tareas del mes";
   const mostrarEditor = Boolean(filtros.nueva || filtros.editar);
   const tareaEditor = filtros.editar ? enfocada : null;
+  const mostrarFinalizadas = filtros.estado === "pendiente";
+  const finalizadasBase =
+    enfocada &&
+    filtros.tarea === enfocada.id &&
+    enfocada.estado === "completada" &&
+    !finalizadas.some((tarea) => tarea.id === enfocada.id)
+      ? [enfocada, ...finalizadas]
+      : finalizadas;
+  const recorteFinalizadas = recortarTareasFinalizadas(finalizadasBase, finalizadasVisibles);
 
   return (
     <div className="calendario">
@@ -232,38 +287,47 @@ export function VistaCalendario({ datos: iniciales }) {
         ) : null}
         {lista.length ? (
           <ul>
-            {lista.map((tarea) => {
-              const hecha = tarea.estado === "completada";
-              const foco = filtros.tarea === tarea.id;
-              const unidad = nombreCultivo(espacios, tarea.unidadId);
-              const cuando = textoCuando(tarea.fecha, tarea.hora);
-              const clase = ["calendario__item", foco ? "calendario__item--foco" : "", hecha ? "calendario__item--hecha" : ""]
-                .filter(Boolean)
-                .join(" ");
-              return (
-                <li key={tarea.id} id={`tarea-${tarea.id}`} className={clase}>
-                  <BotonEstado
-                    action={hecha ? reabrirTarea : completarTarea}
-                    etiqueta={hecha ? <Check size={14} strokeWidth={2.75} aria-hidden="true" /> : null}
-                    ariaLabel={hecha ? "Volver a pendiente" : "Marcar como completada"}
-                    presionado={hecha}
-                    className={hecha ? "calendario__check calendario__check--hecha" : "calendario__check"}
-                  >
-                    <Retorno filtros={filtros} tarea={tarea} />
-                  </BotonEstado>
-                  <div className="calendario__item-cuerpo">
-                    <p className="calendario__titulo">{tarea.descripcion}</p>
-                    {cuando ? <span className="calendario__pill">{cuando}</span> : null}
-                    {unidad ? <p className="calendario__unidad">{unidad}</p> : null}
-                  </div>
-                </li>
-              );
-            })}
+            {lista.map((tarea) => (
+              <ItemTarea
+                key={tarea.id}
+                tarea={tarea}
+                filtros={filtros}
+                espacios={espacios}
+                foco={filtros.tarea === tarea.id}
+              />
+            ))}
           </ul>
         ) : (
-          <p className="calendario__vacio">No hay tareas para este filtro.</p>
+          <p className="calendario__vacio">No hay tareas pendientes.</p>
         )}
       </section>
+
+      {mostrarFinalizadas && finalizadasBase.length ? (
+        <section className="calendario__lista" aria-labelledby="calendario-finalizadas">
+          <h2 id="calendario-finalizadas">Tareas finalizadas</h2>
+          <ul>
+            {recorteFinalizadas.visibles.map((tarea) => (
+              <ItemTarea
+                key={tarea.id}
+                tarea={tarea}
+                filtros={filtros}
+                espacios={espacios}
+                foco={filtros.tarea === tarea.id}
+              />
+            ))}
+          </ul>
+          {recorteFinalizadas.hayMas ? (
+            <Boton
+              type="button"
+              variante="secundario"
+              className="calendario__mas"
+              onClick={() => setFinalizadasVisibles((valor) => valor + TAREAS_FINALIZADAS_INICIALES)}
+            >
+              Mostrar más tareas
+            </Boton>
+          ) : null}
+        </section>
+      ) : null}
     </div>
   );
 }

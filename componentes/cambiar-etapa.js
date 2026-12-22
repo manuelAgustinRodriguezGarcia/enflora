@@ -8,15 +8,23 @@ import { Boton } from "@/componentes/boton";
 import { IconoChevron } from "@/componentes/iconos-ui";
 import { OpcionesEtapa } from "@/componentes/opciones-etapa";
 import { SelectorFecha } from "@/componentes/selector-fecha";
-import { fechaHoy } from "@/lib/etapas";
+import { etapasParaCambio, fechaHoy } from "@/lib/etapas";
 import { transicionRapida } from "@/lib/animaciones";
 
-export function CambiarEtapa({ plantaId, unidadId, espacioId, children }) {
+export function CambiarEtapa({
+  plantaId,
+  unidadId,
+  espacioId,
+  etapaActual = "",
+  fechaInicioEtapa = "",
+  children,
+}) {
   const [abierto, setAbierto] = useState(false);
   const [resultado, accion, pendiente] = useActionState(cambiarEtapa, null);
   const [fecha, setFecha] = useState(fechaHoy);
-  const [etapa, setEtapa] = useState("");
+  const [etapa, setEtapa] = useState(etapaActual);
   const reducido = useReducedMotion();
+  const etapas = etapasParaCambio(etapaActual);
 
   return (
     <>
@@ -45,15 +53,17 @@ export function CambiarEtapa({ plantaId, unidadId, espacioId, children }) {
           <input type="hidden" name="unidad_id" value={unidadId} />
           <input type="hidden" name="espacio_id" value={espacioId} />
           <div className="cambiar-etapa__panel">
-            <OpcionesEtapa nombre="etapa" valor={etapa} onChange={setEtapa} />
+            <OpcionesEtapa nombre="etapa" valor={etapa} onChange={setEtapa} etapas={etapas} />
             <SelectorFecha
               etiqueta="Fecha de inicio"
               nombre="fecha_inicio"
               valor={fecha}
               onChange={setFecha}
+              fechaMinima={fechaInicioEtapa}
+              fechaMaxima={fechaHoy()}
             />
           </div>
-          <Boton type="submit" disabled={pendiente}>
+          <Boton type="submit" disabled={pendiente || etapa === etapaActual}>
             Guardar
           </Boton>
         </form>

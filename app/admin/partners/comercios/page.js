@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { Plus } from "lucide-react";
+import { FiltroSelectorAdmin } from "@/componentes/admin/partners-filtros";
 import { AvisoPartners, MarcoPartners, PaginacionPartners, TablaComercios } from "@/componentes/admin/partners-marco";
 import { leerComerciosPartners } from "@/lib/admin/partners";
 import { LIMITE_PARTNERS, interpretarComercios } from "@/lib/admin/partners-reglas";
@@ -29,26 +31,32 @@ export default async function PaginaComercios({ searchParams }) {
     ? enlace(consulta, consulta.offset + LIMITE_PARTNERS)
     : "";
   return (
-    <MarcoPartners titulo="Comercios" intro="Alta y seguimiento comercial. Un comercio nuevo queda pendiente y no se publica solo." aviso={AvisoPartners(listado)}>
-      <p>
-        <Link href="/admin/partners/comercios/nuevo">Agregar comercio</Link>
+    <MarcoPartners titulo="Comercios" intro="Alta y seguimiento comercial. Un comercio creado por administración queda activo." aviso={AvisoPartners(listado)}>
+      <p className="admin-planes__accion">
+        <Link className="boton" href="/admin/partners/comercios/nuevo">
+          <Plus aria-hidden="true" />
+          Agregar comercio
+        </Link>
       </p>
       <form className="admin-planes__filtros" method="get">
         <label className="admin-planes__campo">
           Buscar
           <input name="q" defaultValue={consulta.busqueda} maxLength={80} />
         </label>
-        <label className="admin-planes__campo">
-          Estado
-          <select name="estado" defaultValue={consulta.estado}>
-            <option value="todos">Todos</option>
-            <option value="pendiente">Pendientes</option>
-            <option value="aprobado">Aprobados</option>
-            <option value="rechazado">Rechazados</option>
-            <option value="activo">Activos</option>
-            <option value="inactivo">Inactivos</option>
-          </select>
-        </label>
+        <FiltroSelectorAdmin
+          id="comercios-estado"
+          nombre="estado"
+          etiqueta="Estado"
+          valor={consulta.estado}
+          opciones={[
+            { valor: "todos", etiqueta: "Todos" },
+            { valor: "pendiente", etiqueta: "Pendientes" },
+            { valor: "aprobado", etiqueta: "Aprobados" },
+            { valor: "rechazado", etiqueta: "Rechazados" },
+            { valor: "activo", etiqueta: "Activos" },
+            { valor: "inactivo", etiqueta: "Inactivos" },
+          ]}
+        />
         <button className="admin-dash__actualizar" type="submit">Filtrar</button>
       </form>
       {listado.estado === "listo" ? <TablaComercios filas={listado.lista.filas} /> : null}

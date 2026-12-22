@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Aparecer } from "@/componentes/aparecer";
+import { useMemo, useState } from "react";
 import { Boton } from "@/componentes/boton";
 import { FormularioRegistroCultivo } from "@/componentes/formulario-registro-cultivo";
 import { ModalConfirmacion } from "@/componentes/modal-confirmacion";
@@ -18,7 +17,6 @@ import {
   LIMITE_REGISTROS_DEMO,
   ordenarPorEvento,
   registrosDelDia,
-  resumenRegistroDemo,
   seguimientoDemo,
   unidadesParaRegistro,
 } from "@/lib/demo/registros-demo";
@@ -61,9 +59,14 @@ function LimiteRegistros() {
 }
 
 export function VistaRegistros() {
-  const { estado, guardarRegistroLocal, cargarRegistroLocal, irACrear, atras } = useDemo();
-  const [guardado, setGuardado] = useState(null);
-  const confirmacionRef = useRef(null);
+  const {
+    estado,
+    guardarRegistroLocal,
+    cargarRegistroLocal,
+    eliminarRegistroLocal,
+    irACrear,
+    irACultivos,
+  } = useDemo();
   const seleccion = estado.navegacion.registro;
   const origen = seleccion?.origen || null;
   const unidades = useMemo(
@@ -75,17 +78,6 @@ export function VistaRegistros() {
   const claveFormulario = seleccion
     ? `${seleccion.unidadId}:${seleccion.tipo}:${seleccion.plantaIds.join(",")}`
     : "libre";
-
-  useEffect(() => {
-    if (!guardado) return undefined;
-    const nodo = confirmacionRef.current;
-    if (!nodo) return undefined;
-    const timer = window.setTimeout(() => {
-      const reducido = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      nodo.scrollIntoView({ behavior: reducido ? "auto" : "smooth", block: "nearest" });
-    }, 80);
-    return () => window.clearTimeout(timer);
-  }, [guardado]);
 
   if (!estado.espacios.length) {
     return (
@@ -126,31 +118,14 @@ export function VistaRegistros() {
             registrosHoyControlados
             accionGuardar={guardarRegistroLocal}
             cargarRegistro={cargarRegistroLocal}
+            eliminarRegistro={eliminarRegistroLocal}
             seleccionInicial={seleccion}
             accionesOcultas={ACCIONES_OCULTAS_DEMO}
-            onGuardado={(registro) => setGuardado({ registro, editado: Boolean(registro.fecha_actualizacion) })}
+            onVolverInicio={irACultivos}
           />
         ) : (
           <LimiteRegistros />
         )}
-
-        <div ref={confirmacionRef} className="demo-registros__confirmacion">
-          <Aparecer visible={Boolean(guardado)}>
-            <div className="demo-registros__exito">
-              <div className="demo-confirmacion" role="status">
-                <p>
-                  <strong>{guardado?.editado ? "Registro actualizado." : "¡Registro guardado!"}</strong>{" "}
-                  {guardado ? resumenRegistroDemo(guardado.registro) : ""}
-                </p>
-                {origen && destino ? (
-                  <Boton type="button" variante="secundario" className="boton--ancho" onClick={atras}>
-                    Volver a {destino}
-                  </Boton>
-                ) : null}
-              </div>
-            </div>
-          </Aparecer>
-        </div>
 
         <ActividadDemo
           id="demo-actividad-registros"

@@ -2,7 +2,6 @@
 
 import { useId, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { ChevronDown } from "lucide-react";
 import { faqPrecios } from "@/lib/planes";
 import { DIAS_VIGENCIA_COTIZACION, FUENTE_BNA } from "@/lib/pagos/cotizacion-comercial";
 import { formatearFechaCotizacion } from "@/lib/cotizacion";
@@ -17,7 +16,12 @@ export function FaqPrecios({ cotizacion }) {
 
   return (
     <div className="precios-faq">
-      <h3 className="precios-faq__titulo">Preguntas frecuentes</h3>
+      <div className="precios-faq__intro">
+        <h3 className="precios-faq__titulo">Preguntas frecuentes</h3>
+        <p className="precios-faq__bajada">
+          Resolvé las dudas más comunes sobre planes, pagos y licencias.
+        </p>
+      </div>
       <div className="precios-faq__lista">
         {faqPrecios.map((item) => {
           const abierto = abiertoId === item.id;
@@ -35,24 +39,19 @@ export function FaqPrecios({ cotizacion }) {
               key={item.id}
               className={`precios-faq__item${abierto ? " precios-faq__item--abierto" : ""}`}
             >
-              <button
-                type="button"
-                id={botonId}
-                className="precios-faq__pregunta"
-                aria-expanded={abierto}
-                aria-controls={panelId}
-                onClick={() => setAbiertoId(abierto ? "" : item.id)}
-              >
-                <span className="precios-faq__pregunta-texto">{item.pregunta}</span>
-                <motion.span
-                  className="precios-faq__chevron"
-                  animate={{ rotate: abierto ? 180 : 0 }}
-                  transition={transicion}
-                  aria-hidden="true"
+              <h4 className="precios-faq__pregunta-marco">
+                <button
+                  type="button"
+                  id={botonId}
+                  className="precios-faq__pregunta"
+                  aria-expanded={abierto}
+                  aria-controls={panelId}
+                  onClick={() => setAbiertoId(abierto ? "" : item.id)}
                 >
-                  <ChevronDown size={18} strokeWidth={2.25} />
-                </motion.span>
-              </button>
+                  <span className="precios-faq__pregunta-texto">{item.pregunta}</span>
+                  <span className="precios-faq__icono" aria-hidden="true" />
+                </button>
+              </h4>
               <AnimatePresence initial={false}>
                 {abierto ? (
                   <motion.div

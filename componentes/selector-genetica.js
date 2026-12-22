@@ -86,7 +86,7 @@ export function BuscadorGenetica({
   const listaId = `${campoId}-lista`;
   const anclaRef = useRef(null);
   const listaRef = useRef(null);
-  const cargado = useRef(Array.isArray(iniciales));
+  const [cargado, setCargado] = useState(Array.isArray(iniciales));
   const [consulta, setConsulta] = useState("");
   const [abierto, setAbierto] = useState(false);
   const [crear, setCrear] = useState(false);
@@ -100,7 +100,7 @@ export function BuscadorGenetica({
   if (Array.isArray(iniciales) && origen !== iniciales) {
     setOrigen(iniciales);
     setGeneticas(iniciales);
-    cargado.current = true;
+    if (!cargado) setCargado(true);
   }
 
   const coincidencias = filtrarGeneticasPropias(geneticas, consulta);
@@ -156,12 +156,12 @@ export function BuscadorGenetica({
   async function abrir() {
     if (deshabilitado) return;
     setAbierto(true);
-    if (cargado.current) return;
+    if (cargado) return;
     setCargando(true);
     setError("");
     const resultado = await pedirGeneticas(iniciales);
     setCargando(false);
-    cargado.current = true;
+    setCargado(true);
     if (resultado?.error) {
       setError(resultado.error);
       setGeneticas([]);

@@ -68,7 +68,9 @@ function construirModelo(serie, parametro, etapas, metrica) {
   );
   const unidad = parametro.unidad ? ` ${parametro.unidad}` : "";
   const dias = datos.map((punto) => punto.dia).filter((dia) => dia !== null);
-  const rango = dias.length ? ` entre el día ${Math.min(...dias)} y el día ${Math.max(...dias)}` : "";
+  const rango = dias.length
+    ? ` entre el día ${Math.max(0, Math.min(...dias))} y el día ${Math.max(0, Math.max(...dias))}`
+    : "";
   return {
     datos,
     minY,
@@ -152,7 +154,7 @@ function ContenidoTooltip({ active, payload, etiqueta, unidad }) {
   const sufijo = unidad ? ` ${unidad}` : "";
   return (
     <div className="historial-grafico__tooltip">
-      <p>{punto.dia === null ? "Sin día" : `Día ${punto.dia}`}</p>
+      <p>{punto.dia === null ? "Sin día" : `Día ${Math.max(0, punto.dia)}`}</p>
       <p>
         {etiqueta}: <strong>{formatearNumero(punto.valor)}</strong>
         {sufijo}
@@ -240,7 +242,7 @@ export function GraficoEvolucion({ serie, parametro, etapas, metrica }) {
               zIndex={300}
               ifOverflow="discard"
               label={{
-                value: `${etiquetaEtapaHistorial(etapa.etapa)} · día ${etapa.diaInicio}`,
+                value: `${etiquetaEtapaHistorial(etapa.etapa)} · día ${Math.max(0, etapa.diaInicio)}`,
                 position: "insideTopLeft",
                 offset: 4,
                 content: EtiquetaCorte,

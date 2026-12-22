@@ -49,6 +49,7 @@ export function HistorialTimelineApp({
   errorMas = "",
   onCargarMasDias = null,
   onReintentarMas = null,
+  registroDestinoId = "",
   children = null,
 }) {
   const [etapa, setEtapa] = useState("");
@@ -107,6 +108,7 @@ export function HistorialTimelineApp({
                 fotos={fotosDeDia(historial, dia, mapa)}
                 cambiosEtapa={cambiosPorDia.get(dia.fecha) || []}
                 onEliminado={onEliminado}
+                registroDestinoId={registroDestinoId}
               />
             ))}
           </ol>

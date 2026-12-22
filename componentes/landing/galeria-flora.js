@@ -6,7 +6,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { INSTAGRAM_USUARIO } from "@/lib/seo";
 
 const CONSULTA_MOBILE = "(max-width: 47.99rem)";
-const SIZES_GALERIA = "(max-width: 47.99rem) 72vw, 17rem";
+const SIZES_GALERIA = "(max-width: 47.99rem) 72vw, 18.5rem";
 const VENTANA_EAGER = 2;
 const LOTE_PRECARGA = 2;
 const MARGEN_PRECARGA = "480px 0px";
@@ -94,6 +94,55 @@ function ItemGaleria({
       </div>
       <p className="flora-galeria__caption">{item.caption}</p>
     </motion.li>
+  );
+}
+
+function GrupoCinta({ items, reducido, clavePrefijo, oculto = false, eager = false }) {
+  return (
+    <ul
+      className="flora-galeria__pista flora-galeria__pista--cinta"
+      aria-hidden={oculto || undefined}
+    >
+      {items.map((item, indice) => (
+        <ItemGaleria
+          key={`${clavePrefijo}-${item.id}`}
+          item={item}
+          reducido={reducido}
+          indice={indice}
+          eager={eager}
+          animarEntrada={false}
+          className={`flora-galeria__item${item.cutout ? " flora-galeria__item--cutout" : ""}`}
+        />
+      ))}
+    </ul>
+  );
+}
+
+function CarruselInfinito({ items, reducido, activa }) {
+  return (
+    <div
+      className={`flora-galeria__cinta${reducido ? " flora-galeria__cinta--estatica" : ""}`}
+      aria-roledescription="carrusel"
+      aria-label="Galería de Flora"
+    >
+      <div className="flora-galeria__cinta-pista">
+        <GrupoCinta
+          items={items}
+          reducido={reducido}
+          clavePrefijo="a"
+          eager={activa}
+        />
+        {reducido ? null : (
+          <GrupoCinta
+            items={items}
+            reducido={reducido}
+            clavePrefijo="b"
+            oculto
+            eager={activa}
+          />
+        )}
+      </div>
+    </div>
   );
 }
 
@@ -423,18 +472,7 @@ export function GaleriaFlora({ galeria }) {
           activa={cerca}
         />
       ) : (
-        <ul className="flora-galeria__pista">
-          {galeria.items.map((item, indice) => (
-            <ItemGaleria
-              key={item.id}
-              item={item}
-              reducido={reducido}
-              indice={indice}
-              eager={cerca}
-              className={`flora-galeria__item${item.cutout ? " flora-galeria__item--cutout" : ""}`}
-            />
-          ))}
-        </ul>
+        <CarruselInfinito items={galeria.items} reducido={reducido} activa={cerca} />
       )}
     </div>
   );

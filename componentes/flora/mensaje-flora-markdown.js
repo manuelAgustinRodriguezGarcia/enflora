@@ -48,8 +48,23 @@ export function MensajeFloraMarkdown({
   const cancelarRef = useRef(null);
   const onAnimacionCompletaRef = useRef(onAnimacionCompleta);
   const onProgresoAnimacionRef = useRef(onProgresoAnimacion);
-  onAnimacionCompletaRef.current = onAnimacionCompleta;
-  onProgresoAnimacionRef.current = onProgresoAnimacion;
+  useEffect(() => {
+    onAnimacionCompletaRef.current = onAnimacionCompleta;
+    onProgresoAnimacionRef.current = onProgresoAnimacion;
+  });
+  const claveAnimacion = `${animar ? 1 : 0}|${reducido ? 1 : 0}|${totalPalabras}|${texto}`;
+  const [claveVista, setClaveVista] = useState(claveAnimacion);
+
+  if (claveAnimacion !== claveVista) {
+    setClaveVista(claveAnimacion);
+    if (!animar || reducido || totalPalabras === 0) {
+      setPalabrasVisibles(totalPalabras);
+      setTerminado(true);
+    } else {
+      setPalabrasVisibles(1);
+      setTerminado(false);
+    }
+  }
 
   const finalizar = useCallback(() => {
     setPalabrasVisibles(totalPalabras);
@@ -61,14 +76,7 @@ export function MensajeFloraMarkdown({
     cancelarRef.current?.();
     cancelarRef.current = null;
 
-    if (!animar || reducido || totalPalabras === 0) {
-      setPalabrasVisibles(totalPalabras);
-      setTerminado(true);
-      return undefined;
-    }
-
-    setPalabrasVisibles(1);
-    setTerminado(false);
+    if (!animar || reducido || totalPalabras === 0) return undefined;
 
     const duracion = duracionAnimacionPalabras(totalPalabras, { reducido });
     const inicio = performance.now();

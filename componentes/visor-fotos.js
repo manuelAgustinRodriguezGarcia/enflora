@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Dialog } from "@base-ui/react/dialog";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { formatearFecha } from "@/lib/etapas";
-import { diaArgentina } from "@/lib/historial-registros";
+import { diaArgentina, hrefHistorialRegistro } from "@/lib/historial-registros";
 
 // Visor ampliado. Muestra primero la miniatura (ya cargada) y pide la foto grande firmada
 // solo para la imagen abierta, así la lista nunca descarga originales.
@@ -73,7 +73,10 @@ export function VisorFotos({ fotos = [], indice = null, onCambiar, onCerrar, obt
                 </button>
               ) : null}
               {foto.registro_id ? (
-                <Link className="visor-fotos__enlace" href={`/registros?editar=${foto.registro_id}`}>
+                <Link
+                  className="visor-fotos__enlace"
+                  href={hrefHistorialRegistro({ registroId: foto.registro_id, unidadId: foto.unidad_id })}
+                >
                   Ver registro de origen
                 </Link>
               ) : null}

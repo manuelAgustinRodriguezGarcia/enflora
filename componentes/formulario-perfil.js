@@ -87,18 +87,31 @@ export const FormularioPerfil = forwardRef(function FormularioPerfil(
   const nombreGuardado = perfil?.nombre_usuario || "";
   const base = valoresDesde(perfil, email, null);
   const [valores, setValores] = useState(() => valoresDesde(perfil, email, estado));
+  const [guardado, setGuardado] = useState(() => valoresDesde(perfil, email, null));
+  const firmaPerfil = `${perfil?.nombre ?? ""}|${perfil?.apellido ?? ""}|${perfil?.telefono ?? ""}|${perfil?.nombre_usuario ?? ""}|${email || ""}`;
+  const [estadoVisto, setEstadoVisto] = useState(null);
+  const [perfilVisto, setPerfilVisto] = useState(firmaPerfil);
 
-  useEffect(() => {
-    if (!estado?.ok && !estado?.error) return;
+  if (firmaPerfil !== perfilVisto) {
+    setPerfilVisto(firmaPerfil);
+    setGuardado(valoresDesde(perfil, email, null));
+  }
+
+  if ((estado?.ok || estado?.error) && (estado !== estadoVisto || firmaPerfil !== perfilVisto)) {
+    setEstadoVisto(estado);
+    setPerfilVisto(firmaPerfil);
     setValores(valoresDesde(perfil, email, estado));
+    setGuardado(valoresDesde(perfil, email, estado?.ok ? estado : null));
+    setUsuarioOcupado(false);
+    setSugerenciaUsuario("");
     if (estado?.error === MENSAJE_TELEFONO_OBLIGATORIO) {
       setErrorTelefono(estado.error);
       setErrorLocal("");
-      return;
+    } else {
+      setErrorTelefono("");
+      if (estado?.error) setErrorLocal(estado.error);
     }
-    setErrorTelefono("");
-    if (estado?.error) setErrorLocal(estado.error);
-  }, [estado, perfil, email]);
+  }
 
   useEffect(() => {
     const sucio =
@@ -117,8 +130,6 @@ export const FormularioPerfil = forwardRef(function FormularioPerfil(
     if (!perfil || limiteAlcanzado) return undefined;
     const consultado = normalizarNombreUsuario(valores.nombreUsuario);
     const propio = normalizarNombreUsuario(nombreGuardado);
-    setUsuarioOcupado(false);
-    setSugerenciaUsuario("");
     if (!consultado || consultado === propio) return undefined;
 
     let vigente = true;
@@ -167,6 +178,12 @@ export const FormularioPerfil = forwardRef(function FormularioPerfil(
           setErrorLocal(resultado.error);
           return false;
         }
+        setGuardado(valoresDesde(perfil, email, {
+          nombre: datos.get("nombre"),
+          apellido: datos.get("apellido"),
+          telefono: datos.get("telefono"),
+          nombreUsuario: datos.get("nombre_usuario"),
+        }));
         onSucioChange?.(false);
         return true;
       } catch (error) {
@@ -178,11 +195,23 @@ export const FormularioPerfil = forwardRef(function FormularioPerfil(
         return false;
       }
     },
+    descartar() {
+      setValores({ ...guardado, email: email || "" });
+      setErrorLocal("");
+      setErrorTelefono("");
+      setUsuarioOcupado(false);
+      setSugerenciaUsuario("");
+      onSucioChange?.(false);
+    },
   }));
 
   function alCambiar(campo) {
     return (evento) => {
       setValores((actual) => ({ ...actual, [campo]: evento.target.value }));
+      if (campo === "nombreUsuario") {
+        setUsuarioOcupado(false);
+        setSugerenciaUsuario("");
+      }
     };
   }
 

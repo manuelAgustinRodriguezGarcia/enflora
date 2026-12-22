@@ -75,7 +75,7 @@ export async function proxy(request) {
   const ruta = request.nextUrl.pathname;
 
   // Páginas que no dependen de la sesión: no se gasta ni una verificación.
-  if (ruta === "/correo-validado" || ruta === "/correo/confirmar") {
+  if (ruta === "/correo-validado" || ruta === "/correo/confirmar" || ruta === "/correo/recuperar") {
     return respuesta;
   }
 
@@ -83,7 +83,11 @@ export async function proxy(request) {
     const codigo = request.nextUrl.searchParams.get("code");
     const token = request.nextUrl.searchParams.get("token_hash");
     if (codigo || token) {
-      return redirigir(request, "/correo/confirmar", respuesta);
+      const destino =
+        request.nextUrl.searchParams.get("type") === "recovery"
+          ? "/correo/recuperar"
+          : "/correo/confirmar";
+      return redirigir(request, destino, respuesta);
     }
     return respuesta;
   }
@@ -95,11 +99,13 @@ export async function proxy(request) {
   const usuarioId = datosClaims?.claims?.sub || null;
   const user = usuarioId ? { id: usuarioId } : null;
 
-  const esRutaPublica = ruta === "/ingreso" || ruta === "/registro";
+  const esRutaPublica = ruta === "/ingreso" || ruta === "/registro" || ruta === "/recuperar";
   const esRutaAbierta =
     ruta === "/partners" ||
     ruta.startsWith("/partners/") ||
     ruta === "/partners-info" ||
+    ruta === "/compartir" ||
+    ruta.startsWith("/compartir/") ||
     ruta === "/expo-cannabis" ||
     ruta.startsWith("/expo-cannabis/") ||
     esRutaDemo(ruta);
@@ -119,6 +125,10 @@ export async function proxy(request) {
   if (!user && ruta.startsWith("/pagos")) {
     const destino = `${ruta}${request.nextUrl.search}`;
     return redirigir(request, "/ingreso", respuesta, `?siguiente=${encodeURIComponent(destino)}`);
+  }
+
+  if (!user && ruta === "/nueva-contrasena") {
+    return redirigir(request, "/recuperar", respuesta, "?enlace=invalido");
   }
 
   if (!user && !esRutaPublica) {
@@ -147,7 +157,13 @@ export async function proxy(request) {
     return redirigir(request, destino, respuesta);
   }
 
-  if (pendiente && ruta !== "/onboarding" && !ruta.startsWith("/pagos") && !esRutaDemo(ruta)) {
+  if (
+    pendiente &&
+    ruta !== "/onboarding" &&
+    ruta !== "/nueva-contrasena" &&
+    !ruta.startsWith("/pagos") &&
+    !esRutaDemo(ruta)
+  ) {
     return redirigir(request, "/onboarding", respuesta);
   }
 

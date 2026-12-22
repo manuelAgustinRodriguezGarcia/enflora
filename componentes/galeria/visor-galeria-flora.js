@@ -38,10 +38,10 @@ function FotoVisor({ slide, rect, fuente }) {
   const [nitida, setNitida] = useState(false);
   const originalRef = useRef(null);
   const medida = medidaContenida(foto.ancho, foto.alto, rect) || (rect?.width && rect?.height ? { width: rect.width, height: rect.height } : null);
-  const origen = useRef(original);
+  const [origen, setOrigen] = useState(original);
 
-  if (origen.current !== original) {
-    origen.current = original;
+  if (origen !== original) {
+    setOrigen(original);
     if (nitida) setNitida(false);
   }
 
@@ -219,7 +219,7 @@ export function VisorGaleriaFlora({ fotos = [], indice = 0, onCerrar, onIndice, 
   if (!fotoActual || slides.length === 0) return null;
 
   const fecha = textoFechaGaleria(fotoActual.fecha_evento);
-  const href = hrefRegistroGaleria(fotoActual.registro_id);
+  const href = hrefRegistroGaleria(fotoActual.registro_id, fotoActual.unidad_id);
   const fallo = Boolean(fuentes[fotoActual.id]?.error);
   const lugar = textoLugarGaleria(fotoActual);
 

@@ -1,6 +1,8 @@
 import Link from "next/link";
+import { Plus } from "lucide-react";
+import { FiltroSelectorAdmin } from "@/componentes/admin/partners-filtros";
 import { AvisoPartners, MarcoPartners, PaginacionPartners, TablaCampanas } from "@/componentes/admin/partners-marco";
-import { leerCampanasPartners } from "@/lib/admin/partners";
+import { leerCampanasAsistente } from "@/lib/admin/campana-carga";
 import { LIMITE_PARTNERS, interpretarCampanas } from "@/lib/admin/partners-reglas";
 import { credencialPartners } from "../acceso";
 
@@ -20,27 +22,35 @@ export default async function PaginaCampanas({ searchParams }) {
   const credencial = await credencialPartners();
   const interpretado = interpretarCampanas(parametros);
   const listado = interpretado.ok
-    ? await leerCampanasPartners(credencial, interpretado.consulta)
+    ? await leerCampanasAsistente(credencial, interpretado.consulta)
     : { ok: false, estado: "consulta", error: interpretado.error };
   const consulta = interpretado.ok ? interpretado.consulta : { estado: "todos", offset: 0 };
   const siguiente = listado.estado === "listo" && consulta.offset + listado.lista.filas.length < listado.lista.total
     ? enlace(consulta, consulta.offset + LIMITE_PARTNERS)
     : "";
   return (
-    <MarcoPartners titulo="Campañas" intro="Banners del listado de cultivos y piezas de Inicio. Una campaña nueva queda en borrador." aviso={AvisoPartners(listado)}>
-      <p><Link href="/admin/partners/campanas/nueva">Nueva campaña</Link></p>
+    <MarcoPartners titulo="Campañas" intro="Creá, revisá y publicá campañas desde el asistente." aviso={AvisoPartners(listado)}>
+      <p className="admin-planes__accion">
+        <Link className="boton" href="/admin/partners/campanas/nueva">
+          <Plus aria-hidden="true" />
+          Nueva campaña
+        </Link>
+      </p>
       <form className="admin-planes__filtros" method="get">
-        <label className="admin-planes__campo">
-          Estado
-          <select name="estado" defaultValue={consulta.estado}>
-            <option value="todos">Todos</option>
-            <option value="borrador">Borrador</option>
-            <option value="programada">Programada</option>
-            <option value="activa">Activa</option>
-            <option value="pausada">Pausada</option>
-            <option value="finalizada">Finalizada</option>
-          </select>
-        </label>
+        <FiltroSelectorAdmin
+          id="campanas-estado"
+          nombre="estado"
+          etiqueta="Estado"
+          valor={consulta.estado}
+          opciones={[
+            { valor: "todos", etiqueta: "Todos" },
+            { valor: "borrador", etiqueta: "Borrador" },
+            { valor: "programada", etiqueta: "Programada" },
+            { valor: "activa", etiqueta: "Activa" },
+            { valor: "pausada", etiqueta: "Pausada" },
+            { valor: "finalizada", etiqueta: "Finalizada" },
+          ]}
+        />
         <button className="admin-dash__actualizar" type="submit">Filtrar</button>
       </form>
       {listado.estado === "listo" ? <TablaCampanas filas={listado.lista.filas} /> : null}

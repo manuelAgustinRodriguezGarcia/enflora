@@ -26,7 +26,6 @@ export default async function PaginaDetalleLicencia({ params, searchParams }) {
     <MarcoPlanes
       titulo="Detalle de licencia"
       intro="Solo lectura. No se revoca la licencia ni se modifica el pago."
-      actual="licencias"
       enlaces={enlacesPlanes(consulta)}
       aviso={AvisoEstado(detalle)}
     >

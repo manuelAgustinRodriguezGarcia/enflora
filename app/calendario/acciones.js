@@ -134,7 +134,7 @@ async function cambiarEstado(formulario, estado) {
 export async function cargarVistaCalendario(params) {
   const acceso = await sesion();
   if (acceso.error) {
-    return { disponible: true, error: true, filtros: null, espacios: [], tareasMes: [], tareasDia: [], proximas: [], enfocada: null };
+    return { disponible: true, error: true, filtros: null, espacios: [], tareasMes: [], tareasDia: [], proximas: [], finalizadas: [], enfocada: null };
   }
   return cargarCalendario(acceso.supabase, acceso.user.id, params || {});
 }

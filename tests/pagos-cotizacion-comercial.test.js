@@ -17,8 +17,8 @@ test("landing y checkout comparten escala BNA vendedor", () => {
   const evaluada = evaluarCotizacion(cotizacion, new Date("2026-10-22T12:00:00.000Z"));
   const comercial = mapearCotizacionComercial(evaluada);
   assert.equal(comercial.ok, true);
-  assert.equal(importeLicenciaCentavos(comercial.ventaEscala4), importeUsdEnArsCentavos(3000, comercial.ventaEscala4));
-  assert.equal(convertirUsdAArs(30, comercial), importeLicenciaCentavos(comercial.ventaEscala4) / 100);
+  assert.equal(importeLicenciaCentavos(comercial.ventaEscala4), importeUsdEnArsCentavos(2000, comercial.ventaEscala4));
+  assert.equal(convertirUsdAArs(20, comercial), importeLicenciaCentavos(comercial.ventaEscala4) / 100);
   assert.equal(convertirUsdAArs(4.2, comercial), importeUsdEnArsCentavos(420, comercial.ventaEscala4) / 100);
 });
 
@@ -29,14 +29,14 @@ test("marca advertencia sin bloquear antes del límite de siete días", () => {
   assert.equal(evaluada.ok, true);
   assert.equal(evaluada.advertenciaAntigua, true);
   const comercial = mapearCotizacionComercial(evaluada);
-  assert.equal(convertirUsdAArs(30, comercial) != null, true);
+  assert.equal(convertirUsdAArs(20, comercial) != null, true);
 });
 
 test("rechaza cotización silenciosa después de siete días", () => {
   const cotizacion = parsearBilleteVendedor(HTML);
   const tarde = new Date("2026-10-30T20:03:00.000Z");
   assert.equal(evaluarCotizacion(cotizacion, tarde).codigo, "cotizacion_antigua");
-  assert.equal(convertirUsdAArs(30, mapearCotizacionComercial({ ok: false, codigo: "cotizacion_antigua" })), null);
+  assert.equal(convertirUsdAArs(20, mapearCotizacionComercial({ ok: false, codigo: "cotizacion_antigua" })), null);
 });
 
 test("la landing puede cortar una lectura de Banco Nación que no responde", { timeout: 2000 }, async () => {
@@ -66,5 +66,5 @@ test("la landing puede cortar una lectura de Banco Nación que no responde", { t
 test("centavos USD 4,20 alineados con half-up", () => {
   const escala = textoArAEscala4("1.545,00");
   assert.equal(importeUsdEnArsCentavos(420, escala), 648900);
-  assert.equal(importeLicenciaCentavos(escala), 4635000);
+  assert.equal(importeLicenciaCentavos(escala), 3090000);
 });

@@ -13,7 +13,10 @@ import {
   hrefRegistroDesdeTarea,
   normalizarConsulta,
   normalizarTarea,
+  rangoGrilla,
   rangoMes,
+  recortarTareasFinalizadas,
+  TAREAS_FINALIZADAS_INICIALES,
 } from "../lib/calendario/modelo.js";
 import {
   avisoDeTarea,
@@ -102,12 +105,12 @@ test("iniciar un registro precarga el contexto y no guarda nada por su cuenta", 
   const href = hrefRegistroDesdeTarea({
     id: TAREA,
     unidadId: UNIDAD,
-    tipo: "fertilizacion",
+    tipo: "trasplante",
     plantaIds: [PLANTA, "no-es-uuid"],
   });
   assert.equal(
     href,
-    `/registros?unidad=${UNIDAD}&accion=fertilizacion&plantas=${PLANTA}&tarea=${TAREA}`,
+    `/registros?unidad=${UNIDAD}&accion=trasplante&plantas=${PLANTA}&tarea=${TAREA}`,
   );
   assert.equal(href.includes("guardar"), false);
   assert.equal(hrefRegistroDesdeTarea({ id: TAREA, unidadId: UNIDAD, tipo: "revision" }).includes("accion="), false);
@@ -128,6 +131,7 @@ test("la grilla mensual empieza en lunes y cuenta las tareas del mes", () => {
   assert.equal(febrero.at(-1).fecha, "2026-03-08");
   assert.equal(febrero.at(-1).enMes, false);
   assert.deepEqual(rangoMes("2026-11"), { desde: "2026-11-01", hasta: "2026-11-30" });
+  assert.deepEqual(rangoGrilla("2026-11"), { desde: "2026-10-26", hasta: "2026-12-06" });
   assert.equal(desplazarMes("2026-11", 1), "2026-12");
   assert.equal(fechaMasDias("2026-11-02", -14), "2026-10-19");
   assert.equal(desplazarMes("2026-01", -1), "2025-12");
@@ -158,6 +162,51 @@ test("el calendario no suma un destino a la navegación inferior", () => {
   assert.equal(esRutaApp("/calendario"), true);
   const panel = fs.readFileSync("componentes/inicio/panel-inicio.js", "utf8");
   assert.doesNotMatch(panel, /inicio-tareas|Próximas tareas/);
+});
+
+test("las tareas finalizadas muestran las últimas cinco y permiten ver más", () => {
+  const lista = Array.from({ length: 7 }, (_, indice) => ({ id: `t${indice}` }));
+  const inicial = recortarTareasFinalizadas(lista);
+  assert.equal(TAREAS_FINALIZADAS_INICIALES, 5);
+  assert.deepEqual(
+    inicial.visibles.map((tarea) => tarea.id),
+    ["t0", "t1", "t2", "t3", "t4"],
+  );
+  assert.equal(inicial.hayMas, true);
+  const ampliada = recortarTareasFinalizadas(lista, 10);
+  assert.equal(ampliada.visibles.length, 7);
+  assert.equal(ampliada.hayMas, false);
+  assert.equal(recortarTareasFinalizadas(lista.slice(0, 5)).hayMas, false);
+
+  const vista = fs.readFileSync("componentes/calendario/vista-calendario.js", "utf8");
+  assert.match(vista, /Tareas finalizadas/);
+  assert.match(vista, /Mostrar más tareas/);
+  const cargar = fs.readFileSync("lib/calendario/cargar.js", "utf8");
+  assert.match(cargar, /eq\("estado", "completada"\)/);
+  assert.match(cargar, /fecha_actualizacion/);
+  assert.match(cargar, /finalizadas/);
+  assert.match(cargar, /in\("estado", \["pendiente", "completada"\]\)/);
+  const mes = fs.readFileSync("componentes/calendario/tarjeta-mes.js", "utf8");
+  assert.match(mes, /tareas.length > 2/);
+  assert.match(mes, /ModalDiaCalendario/);
+  const modal = fs.readFileSync("componentes/calendario/modal-dia-calendario.js", "utf8");
+  assert.match(modal, /calendario__icono/);
+  const formularios = fs.readFileSync("estilos/componentes/_formularios.scss", "utf8");
+  assert.match(formularios, /:not\(\.calendario__sobran\)/);
+  const editor = fs.readFileSync("componentes/calendario/formulario-tarea.js", "utf8");
+  assert.equal(editor.includes("calendario__plantas"), false);
+  assert.equal(editor.includes("Quiero un recordatorio a esa hora"), false);
+  assert.match(editor, /SelectorFecha/);
+  assert.match(editor, /SelectorHora/);
+  assert.match(editor, /Transplante|TIPOS_TAREA/);
+  assert.match(editor, /calendario__aviso-falta/);
+  assert.match(editor, /TriangleAlert/);
+  const tipos = fs.readFileSync("lib/calendario/modelo.js", "utf8");
+  assert.match(tipos, /etiqueta: "Transplante"/);
+  assert.equal(tipos.includes('etiqueta: "Fertilización"'), false);
+  const sqlTipo = fs.readFileSync("supabase/calendario-tipo-trasplante.sql", "utf8");
+  assert.match(sqlTipo, /trasplante/);
+  assert.match(sqlTipo, /fertilizacion/);
 });
 
 test("completar una tarea no crea un registro de cultivo", () => {

@@ -1,5 +1,4 @@
 import { redirect } from "next/navigation";
-import { EnlaceVolver } from "@/componentes/enlace-volver";
 import { InfoProductos } from "@/componentes/mezclas/info-productos";
 import { PanelProductos } from "@/componentes/mezclas/panel-productos";
 import { cargarCatalogoMezclas } from "@/lib/mezclas/cargar";
@@ -30,10 +29,9 @@ export default async function PaginaProductos() {
   return (
     <section className="registros mezclas">
       <div className="mezclas__cabecera">
-        <EnlaceVolver href="/registros" etiqueta="Volver a registrar" />
+        <h1>Mis productos</h1>
         <InfoProductos />
       </div>
-      <h1>Mis productos</h1>
       <p className="registros__intro">
         Anotá tus fertilizantes, estimulantes, o los productos que le ponés a tus plantas para poder registrar lo que tus plantas consumen.
       </p>

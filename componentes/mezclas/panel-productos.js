@@ -2,64 +2,38 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Dialog } from "@base-ui/react/dialog";
-import { PackagePlus, X } from "lucide-react";
-import { eliminarProductoCultivo, guardarProductoCultivo } from "@/app/registros/mezclas-acciones";
+import { PackagePlus } from "lucide-react";
+import { eliminarProductoCultivo } from "@/app/registros/mezclas-acciones";
 import { DescripcionProducto } from "@/componentes/mezclas/descripcion-producto";
 import { FabNuevoChatFlora } from "@/componentes/flora/fab-nuevo-chat-flora";
 import { IconoCategoriaProducto } from "@/componentes/mezclas/icono-categoria-producto";
 import { MenuAccionesProducto } from "@/componentes/mezclas/menu-acciones-producto";
 import { ModalConfirmacion } from "@/componentes/modal-confirmacion";
-import { Selector } from "@/componentes/selector";
-import {
-  etiquetaTipoProducto,
-  formularioTipoProducto,
-  TIPOS_PRODUCTO,
-  TIPO_PRODUCTO_OTRO,
-  tonoCategoriaProducto,
-} from "@/lib/mezclas/calculo";
-
-const VACIO = {
-  id: "",
-  nombre: "",
-  fabricante: "",
-  tipo: "fertilizantes_nutrientes",
-  categoria: "",
-  caracteristicas: "",
-};
-
-function formularioDeProducto(producto) {
-  const tipo = formularioTipoProducto(producto.tipo);
-  return {
-    id: producto.id,
-    nombre: producto.nombre || "",
-    fabricante: producto.fabricante || "",
-    tipo: tipo.tipo,
-    categoria: tipo.categoria,
-    caracteristicas: producto.caracteristicas || "",
-  };
-}
+import { ModalProducto } from "@/componentes/mezclas/modal-producto";
+import { etiquetaTipoProducto, tonoCategoriaProducto } from "@/lib/mezclas/calculo";
+import { claveFabricante } from "@/lib/mezclas/reglas";
 
 export function PanelProductos({ productos = [], disponible = false }) {
   const router = useRouter();
-  const [formulario, setFormulario] = useState(null);
+  const [lista, setLista] = useState(productos);
+  const [productosOrigen, setProductosOrigen] = useState(productos);
+  const [editor, setEditor] = useState(null);
   const [error, setError] = useState("");
-  const [guardando, setGuardando] = useState(false);
   const [porEliminar, setPorEliminar] = useState(null);
   const [eliminando, setEliminando] = useState(false);
 
-  async function guardar(evento) {
-    evento.preventDefault();
-    setGuardando(true);
-    setError("");
-    const resultado = await guardarProductoCultivo(formulario);
-    setGuardando(false);
-    if (resultado.error) {
-      setError(resultado.error);
-      return;
-    }
-    setFormulario(null);
-    router.refresh();
+  if (productos !== productosOrigen) {
+    setProductosOrigen(productos);
+    setLista(productos);
+  }
+
+  function aplicarMarca(actual, siguiente) {
+    const clave = claveFabricante(actual);
+    setLista((previa) =>
+      previa.map((producto) =>
+        claveFabricante(producto.fabricante) === clave ? { ...producto, fabricante: siguiente } : producto
+      )
+    );
   }
 
   async function confirmarEliminar() {
@@ -72,20 +46,9 @@ export function PanelProductos({ productos = [], disponible = false }) {
       setError(resultado.error);
       return;
     }
-    if (formulario?.id === porEliminar.id) setFormulario(null);
+    if (editor?.id === porEliminar.id) setEditor(null);
     setPorEliminar(null);
     router.refresh();
-  }
-
-  function cerrarFormulario(siguiente, detalles) {
-    if (!siguiente && guardando) {
-      detalles?.cancel?.();
-      return;
-    }
-    if (!siguiente) {
-      setFormulario(null);
-      setError("");
-    }
   }
 
   if (!disponible) {
@@ -103,104 +66,32 @@ export function PanelProductos({ productos = [], disponible = false }) {
         icono={<PackagePlus strokeWidth={2.25} aria-hidden="true" />}
         onClick={() => {
           setError("");
-          setFormulario(VACIO);
+          setEditor({ producto: null });
         }}
       />
-      <Dialog.Root open={Boolean(formulario)} onOpenChange={cerrarFormulario}>
-        <Dialog.Portal>
-          <Dialog.Backdrop className="modal__fondo" />
-          <Dialog.Viewport className="modal__vista">
-            <Dialog.Popup className="modal__panel mezclas__modal">
-              {formulario ? (
-                <form className="formulario mezclas__formulario" onSubmit={guardar}>
-                  <div className="modal__barra">
-                    <Dialog.Title className="mezclas__alta-titulo">
-                      {formulario.id ? "Editar producto" : "Agregar producto a mi lista"}
-                    </Dialog.Title>
-                    <Dialog.Close className="boton boton--ghost boton--icono" aria-label="Cerrar" disabled={guardando}>
-                      <X strokeWidth={1.75} aria-hidden="true" />
-                    </Dialog.Close>
-                  </div>
-                  <label className="formulario__campo">
-                    Nombre
-                    <input
-                      value={formulario.nombre}
-                      onChange={(evento) => setFormulario({ ...formulario, nombre: evento.target.value })}
-                      maxLength={80}
-                      required
-                      disabled={guardando}
-                      placeholder="Fertilizante de tu marca favorita"
-                    />
-                  </label>
-                  <label className="formulario__campo">
-                    Fabricante/marca
-                    <input
-                      value={formulario.fabricante}
-                      onChange={(evento) => setFormulario({ ...formulario, fabricante: evento.target.value })}
-                      maxLength={80}
-                      disabled={guardando}
-                      placeholder="Nombre de la marca"
-                    />
-                  </label>
-                  <Selector
-                    id="producto-tipo"
-                    etiqueta="Tipo"
-                    valor={formulario.tipo}
-                    onChange={(tipo) => setFormulario({ ...formulario, tipo })}
-                    opciones={TIPOS_PRODUCTO}
-                    deshabilitado={guardando}
-                  />
-                  {formulario.tipo === TIPO_PRODUCTO_OTRO ? (
-                    <label className="formulario__campo">
-                      Categoría
-                      <input
-                        value={formulario.categoria}
-                        onChange={(evento) => setFormulario({ ...formulario, categoria: evento.target.value })}
-                        maxLength={80}
-                        required
-                        disabled={guardando}
-                        placeholder="Escribí la categoría"
-                      />
-                    </label>
-                  ) : null}
-                  <label className="formulario__campo">
-                    ¿Cuándo lo usás? (opcional)
-                    <textarea
-                      value={formulario.caracteristicas}
-                      onChange={(evento) =>
-                        setFormulario({ ...formulario, caracteristicas: evento.target.value })
-                      }
-                      maxLength={2000}
-                      rows={3}
-                      disabled={guardando}
-                      placeholder="Lo uso para regular el pH del agua"
-                    />
-                  </label>
-                  {error ? <p className="formulario__error">{error}</p> : null}
-                  <div className="mezclas__acciones mezclas__acciones--alta">
-                    <button
-                      className="boton boton--secundario"
-                      type="button"
-                      onClick={() => cerrarFormulario(false)}
-                      disabled={guardando}
-                    >
-                      Cancelar
-                    </button>
-                    <button className="boton" type="submit" disabled={guardando}>
-                      {guardando ? "Guardando..." : "Guardar cambios"}
-                    </button>
-                  </div>
-                </form>
-              ) : null}
-            </Dialog.Popup>
-          </Dialog.Viewport>
-        </Dialog.Portal>
-      </Dialog.Root>
+      <ModalProducto
+        abierto={Boolean(editor)}
+        producto={editor?.producto || null}
+        productos={lista}
+        onCerrar={() => setEditor(null)}
+        onGuardado={(producto) => {
+          setLista((previa) => {
+            const indice = previa.findIndex((item) => item.id === producto.id);
+            if (indice < 0) return [...previa, producto];
+            return previa.map((item) => (item.id === producto.id ? producto : item));
+          });
+          router.refresh();
+        }}
+        onMarcaCambiada={(actual, siguiente) => {
+          aplicarMarca(actual, siguiente);
+          router.refresh();
+        }}
+      />
 
-      {error && !formulario ? <p className="formulario__error">{error}</p> : null}
+      {error ? <p className="formulario__error">{error}</p> : null}
 
       <ul className="mezclas__lista">
-        {productos.map((producto) => {
+        {lista.map((producto) => {
           const tono = tonoCategoriaProducto(producto.tipo);
           return (
           <li key={producto.id} className={producto.activo ? "" : "mezclas__item--archivado"}>
@@ -221,7 +112,7 @@ export function PanelProductos({ productos = [], disponible = false }) {
             <MenuAccionesProducto
               onEditar={() => {
                 setError("");
-                setFormulario(formularioDeProducto(producto));
+                setEditor({ producto });
               }}
               onEliminar={() => {
                 setError("");

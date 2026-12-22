@@ -1,13 +1,6 @@
 import { Files, HardDrive, ImageIcon } from "lucide-react";
 import { textoBytes, textoDia, textoEntero, textoInstante } from "@/componentes/admin/formato-dashboard";
 
-const PERIODOS = [
-  ["7", "Últimos 7 días"],
-  ["30", "Últimos 30 días"],
-  ["90", "Últimos 90 días"],
-  ["personalizado", "Período personalizado"],
-];
-
 const ETIQUETAS = {
   registros: "Fotografías de registros",
   portadas: "Portadas de unidades",
@@ -52,38 +45,6 @@ export function MarcoAlmacenamiento({ titulo, intro, formulario, aviso, children
       ) : null}
       {children}
     </section>
-  );
-}
-
-export function FormularioAlmacenamiento({ consulta }) {
-  return (
-    <form className="admin-planes__filtros" method="get" action="/admin/almacenamiento">
-      <label className="admin-planes__campo">
-        <span>Período de archivos nuevos</span>
-        <select name="periodo" defaultValue={consulta.periodo}>
-          {PERIODOS.map(([id, texto]) => (
-            <option key={id} value={id}>
-              {texto}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="admin-planes__campo">
-        <span>Desde</span>
-        <input type="date" name="desde" defaultValue={consulta.periodo === "personalizado" ? consulta.desdeDia : ""} />
-      </label>
-      <label className="admin-planes__campo">
-        <span>Hasta</span>
-        <input type="date" name="hasta" defaultValue={consulta.periodo === "personalizado" ? consulta.hastaDia : ""} />
-      </label>
-      <button className="admin-dash__actualizar" type="submit">
-        Actualizar
-      </button>
-      <p className="admin-planes__contexto">
-        El período cuenta archivos nuevos y bytes añadidos. La ocupación de arriba es la que hay ahora. Un día en cero
-        no reconstruye la ocupación de ese día.
-      </p>
-    </form>
   );
 }
 

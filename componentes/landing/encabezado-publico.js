@@ -37,7 +37,7 @@ const PILLS_ACENTO = {
   },
 };
 
-const SECCIONES_SIN_CTA = new Set(["con-enflora", "regalo"]);
+const SECCIONES_SIN_CTA = new Set(["regalo"]);
 /** Pill de marca al primer desplazamiento; no esperar a salir del hero (100svh). */
 const UMBRAL_PILL_MARCA = 8;
 const DURACION_PILL_MARCA_MS = 250;
@@ -53,7 +53,6 @@ export function EncabezadoPublico() {
   const [logoClaro, setLogoClaro] = useState(false);
   const [fondoMarca, setFondoMarca] = useState(null);
   const [marcaPill, setMarcaPill] = useState(false);
-  const pillSalidaRef = useRef(null);
   const [activo, setActivo] = useState(0);
   const [compacto, setCompacto] = useState(false);
   const [mostrarCta, setMostrarCta] = useState(true);
@@ -70,36 +69,19 @@ export function EncabezadoPublico() {
     return () => mm.revert();
   }, { scope: ref });
 
+  const [fondoVisto, setFondoVisto] = useState(fondoMarca);
+  if (fondoVisto !== fondoMarca) {
+    setFondoVisto(fondoMarca);
+    if (fondoMarca) setMarcaPill(true);
+  }
+
   useEffect(() => {
-    if (pillSalidaRef.current) {
-      window.clearTimeout(pillSalidaRef.current);
-      pillSalidaRef.current = null;
-    }
-
-    if (fondoMarca) {
-      setMarcaPill(true);
-      return undefined;
-    }
-
+    if (fondoMarca || !marcaPill) return undefined;
     const reducido = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const espera = reducido ? 0 : DURACION_PILL_MARCA_MS;
-
-    setMarcaPill((shell) => {
-      if (!shell) return shell;
-      pillSalidaRef.current = window.setTimeout(() => {
-        pillSalidaRef.current = null;
-        setMarcaPill(false);
-      }, espera);
-      return shell;
-    });
-
-    return () => {
-      if (pillSalidaRef.current) {
-        window.clearTimeout(pillSalidaRef.current);
-        pillSalidaRef.current = null;
-      }
-    };
-  }, [fondoMarca]);
+    const salida = window.setTimeout(() => setMarcaPill(false), espera);
+    return () => window.clearTimeout(salida);
+  }, [fondoMarca, marcaPill]);
 
   useEffect(() => {
     const consulta = window.matchMedia("(min-width: 64rem) and (max-width: 89.99rem)");

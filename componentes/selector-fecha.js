@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Popover } from "@base-ui/react/popover";
 import { DayPicker } from "react-day-picker";
 import { es } from "date-fns/locale";
@@ -30,25 +30,37 @@ export function SelectorFecha({
   placeholder = "Elegir fecha",
   sinIcono = false,
   fechaMinima = "",
+  fechaMaxima = "",
   ancla = null,
   alinear = "end",
 }) {
   const [abierto, setAbierto] = useState(false);
   const [interno, setInterno] = useState(valor || "");
+  const valorExterno = valor || "";
+  const [valorVisto, setValorVisto] = useState(valorExterno);
   const controlado = onChange !== undefined;
-  const actual = controlado ? valor || "" : interno;
-  const etiquetaFecha = actual ? formatearFecha(actual) : placeholder;
 
-  useEffect(() => {
-    if (!controlado) setInterno(valor || "");
-  }, [valor, controlado]);
+  if (!controlado && valorExterno !== valorVisto) {
+    setValorVisto(valorExterno);
+    setInterno(valorExterno);
+  }
+
+  const actual = controlado ? valorExterno : interno;
+  const etiquetaFecha = actual ? formatearFecha(actual) : placeholder;
 
   function elegir(fecha) {
     const texto = aTexto(fecha);
+    if (!texto) return;
+    if (fechaMinima && texto < fechaMinima) return;
+    if (fechaMaxima && texto > fechaMaxima) return;
     if (!controlado) setInterno(texto);
     onChange?.(texto);
     setAbierto(false);
   }
+
+  const diasDeshabilitados = [];
+  if (fechaMinima) diasDeshabilitados.push({ before: aFecha(fechaMinima) });
+  if (fechaMaxima) diasDeshabilitados.push({ after: aFecha(fechaMaxima) });
 
   return (
     <div className={`selector-fecha${sinIcono ? " selector-fecha--sin-icono" : ""}`}>
@@ -84,12 +96,8 @@ export function SelectorFecha({
                 locale={es}
                 selected={aFecha(actual)}
                 onSelect={elegir}
-                defaultMonth={aFecha(actual) || aFecha(fechaMinima) || new Date()}
-                disabled={
-                  fechaMinima
-                    ? { before: aFecha(fechaMinima) }
-                    : undefined
-                }
+                defaultMonth={aFecha(actual) || aFecha(fechaMinima) || aFecha(fechaMaxima) || new Date()}
+                disabled={diasDeshabilitados.length ? diasDeshabilitados : undefined}
               />
             </Popover.Popup>
           </Popover.Positioner>

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { registrar } from "@/app/acciones/sesion";
 import { SpinnerCarga } from "@/componentes/spinner-carga";
@@ -23,6 +23,10 @@ function Icono({ className, size = 20, children }) {
       {children}
     </svg>
   );
+}
+
+function suscribirMontaje() {
+  return () => {};
 }
 
 const REQUISITOS = [
@@ -56,7 +60,7 @@ export function FormularioRegistro() {
   const [confirmar, setConfirmar] = useState("");
   const [avisoClaveId, setAvisoClaveId] = useState(0);
   const [avisoClaveBottom, setAvisoClaveBottom] = useState(16);
-  const [montado, setMontado] = useState(false);
+  const montado = useSyncExternalStore(suscribirMontaje, () => true, () => false);
   const marca = estado?.error ?? "";
   const [marcaVista, setMarcaVista] = useState(marca);
   const tipoClave = visibles ? "text" : "password";
@@ -69,10 +73,6 @@ export function FormularioRegistro() {
     setConfirmar("");
     setAvisoClaveId(0);
   }
-
-  useEffect(() => {
-    setMontado(true);
-  }, []);
 
   useEffect(() => {
     if (!avisoClaveId) return;
@@ -312,7 +312,7 @@ export function FormularioRegistro() {
           </button>
         </form>
         <p className="auth__alta">
-          Ya tenés una cuenta? <Link href="/ingreso">Iniciá sesión</Link>
+          ¿Ya tenés una cuenta? <Link href="/ingreso">Iniciá sesión</Link>
         </p>
       </section>
       {estado?.error ? (

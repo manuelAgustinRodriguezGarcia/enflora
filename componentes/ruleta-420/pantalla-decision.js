@@ -21,7 +21,7 @@ export function PantallaDecision({
     <div className="ruleta-decision">
       <Confeti />
       <div className="ruleta-decision__encabezado">
-        <h1 className="ruleta-titulo">GANASTE LA RULETA 420!</h1>
+        <h1 className="ruleta-titulo">¡GANASTE LA RULETA 420!</h1>
         <ImagenRuleta
           clave="floraArriesga"
           alt="Flora lista para arriesgar el premio"

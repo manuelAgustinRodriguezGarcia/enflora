@@ -20,6 +20,7 @@ export function Selector({
   requerido = false,
   ancla = null,
   alinear = "end",
+  defaultOpen = false,
 }) {
   const valorActual = valor === undefined || valor === null || valor === "" ? null : valor;
 
@@ -37,6 +38,7 @@ export function Selector({
         id={id}
         required={requerido}
         disabled={deshabilitado}
+        defaultOpen={defaultOpen}
       >
         <Select.Trigger
           className="selector__trigger"

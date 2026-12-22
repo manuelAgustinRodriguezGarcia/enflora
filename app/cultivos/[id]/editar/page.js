@@ -30,7 +30,7 @@ export default async function PaginaEditarEspacio({ params }) {
 
   return (
     <TransicionVista>
-      <section className="espacio">
+      <section className="espacio espacio--formulario">
         <EnlaceVolver href={`/cultivos/${espacio.id}`} etiqueta="Volver al espacio" />
         <h1>Editar espacio</h1>
         <FormularioEspacio espacio={espacio} />

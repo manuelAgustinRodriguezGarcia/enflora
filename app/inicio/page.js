@@ -7,6 +7,7 @@ import { cargarPanelInicio } from "@/lib/inicio/cargar";
 import { cargarFotosInicio } from "@/lib/inicio/fotos";
 import { cargarPromocionesInicio } from "@/lib/promociones-servidor";
 import { saludoInicio } from "@/lib/inicio/saludo";
+import { cargarPrimerosPasos } from "@/lib/primeros-pasos/cargar";
 import { fechaHoy } from "@/lib/etapas";
 import { configuracionLista } from "@/lib/supabase/configuracion";
 import { crearClienteServidor, obtenerSesionRapida, sincronizarSesionParaLectura } from "@/lib/supabase/servidor";
@@ -48,14 +49,17 @@ export default async function PaginaInicioCultivo() {
   let saludo = "Inicio";
   let clima = null;
   let fotos = [];
+  let primerosPasos = null;
   try {
-    const [panelCargado, personalidad, perfilRes, fotosCargadas] = await Promise.all([
+    const [panelCargado, personalidad, perfilRes, fotosCargadas, pasosCargados] = await Promise.all([
       cargarPanelInicio(supabase, sesion.userId, { hoy: fechaHoy() }),
       leerPersonalidadFloraUsuario(supabase),
       supabase.from("perfiles").select("nombre_usuario, nombre").eq("id", sesion.userId).maybeSingle(),
       cargarFotosInicio(supabase, sesion.userId).catch(() => []),
+      cargarPrimerosPasos(supabase, sesion.userId).catch(() => null),
     ]);
     panel = panelCargado;
+    primerosPasos = pasosCargados;
     fotos = fotosCargadas;
     const fila = perfilRes?.data;
     const nombre = String(fila?.nombre_usuario || fila?.nombre || "").trim();
@@ -86,7 +90,14 @@ export default async function PaginaInicioCultivo() {
 
   return (
     <TransicionVista>
-      <PanelInicio panel={panel} saludo={saludo} clima={clima} fotos={fotos} promociones={promociones} />
+      <PanelInicio
+        panel={panel}
+        saludo={saludo}
+        clima={clima}
+        fotos={fotos}
+        promociones={promociones}
+        primerosPasos={primerosPasos}
+      />
     </TransicionVista>
   );
 }

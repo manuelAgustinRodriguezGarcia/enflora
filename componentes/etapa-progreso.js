@@ -22,7 +22,7 @@ export function EtapaProgreso({
   const puedeAvanzar = Boolean(!esFinal && siguiente && plantaId && unidadId && espacioId);
   const [abierto, setAbierto] = useState(false);
   const [estado, accion, pendiente] = useActionState(cambiarEtapa, null);
-  const mostrarPie = dia !== null || Boolean(inicio);
+  const mostrarPie = !esFinal && (dia !== null || Boolean(inicio));
 
   return (
     <section className="etapa-progreso" aria-labelledby="etapa-progreso-titulo">
@@ -48,7 +48,7 @@ export function EtapaProgreso({
       {mostrarPie ? (
         <div className="etapa-progreso__pie">
           {inicio ? <p className="etapa-progreso__inicio">Inicio: {inicio}</p> : <span />}
-          {dia === null ? null : <p className="etapa-progreso__dia">Día {dia}</p>}
+          {dia === null ? null : <p className="etapa-progreso__dia">Día {Math.max(0, dia)}</p>}
         </div>
       ) : null}
       {puedeAvanzar ? (

@@ -60,9 +60,9 @@ test("el importe de la orden sale como texto con dos decimales", () => {
   assert.equal(textoImporteOrden(0), null);
 });
 
-test("calcula USD 30 por el vendedor sin perder centavos", () => {
+test("calcula USD 20 por el vendedor sin perder centavos", () => {
   const escala = textoArAEscala4("1.545,00");
-  assert.equal(importeLicenciaCentavos(escala), 4635000);
+  assert.equal(importeLicenciaCentavos(escala), 3090000);
   assert.equal(mismosImportes("46350.00", "46350.00"), true);
   assert.equal(mismosImportes(46350, "46350.00"), true);
   assert.equal(mismosImportes("46350.00", "46350.01"), false);

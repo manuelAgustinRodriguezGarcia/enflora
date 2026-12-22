@@ -412,9 +412,6 @@ test("helpers de presentación del historial", () => {
     [
       ["dias", 2],
       ["fotos", 4],
-      ["mediciones", 10],
-      ["acciones", 1],
-      ["etapas", 2],
       ["plantas", 2],
     ]
   );

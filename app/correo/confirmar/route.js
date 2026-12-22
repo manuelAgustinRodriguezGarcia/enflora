@@ -13,8 +13,9 @@ export async function GET(request) {
   const codigo = url.searchParams.get("code");
   const token = url.searchParams.get("token_hash");
   const tipo = url.searchParams.get("type");
-  const exito = new URL("/correo-validado", url.origin);
-  const ingreso = new URL("/ingreso", url.origin);
+  const recuperacion = tipo === "recovery";
+  const exito = new URL(recuperacion ? "/nueva-contrasena" : "/correo-validado", url.origin);
+  const ingreso = new URL(recuperacion ? "/recuperar?enlace=invalido" : "/ingreso", url.origin);
 
   if (!codigo && !token) {
     return redirigirSinIndexar(ingreso);
@@ -33,6 +34,9 @@ export async function GET(request) {
     return redirigirSinIndexar(ingreso);
   }
 
-  await supabase.auth.signOut();
+  if (!recuperacion) {
+    await supabase.auth.signOut();
+  }
+
   return redirigirSinIndexar(exito);
 }

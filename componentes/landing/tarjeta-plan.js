@@ -1,64 +1,14 @@
 "use client";
 
-import { Check, ChevronDown, RefreshCw } from "lucide-react";
-import { motion, useReducedMotion } from "motion/react";
+import { Check, DollarSign, RefreshCw } from "lucide-react";
+import { useReducedMotion } from "motion/react";
 import Link from "next/link";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { gsap } from "@/componentes/landing/gsap";
-import SpotlightCard from "@/componentes/landing/spotlight-card";
 import { formatearArs } from "@/lib/cotizacion";
 import { convertirUsdAArs } from "@/lib/pagos/cotizacion-comercial";
-import { etiquetaEstadoBeneficioPlan, textoBeneficioPlan } from "@/lib/planes";
+import { textoBeneficioPlan } from "@/lib/planes";
 import { lanzamientoPendiente } from "@/lib/lanzamiento";
-
-const SPOTLIGHT = {
-  gratis: {
-    theme: "light",
-    spotlightColor: "#0B3D2A",
-    intensity: 0.12,
-    spotlightSize: 220,
-    softness: 0.8,
-    borderGlow: 0.35,
-    proximity: 50,
-    ambient: false,
-    style: {
-      "--spotlight-card-surface": "#E2EDCE",
-      "--spotlight-card-border": "rgba(11, 61, 42, 0.12)",
-      "--spotlight-card-shadow": "0 16px 32px -28px rgba(11, 61, 42, 0.18)",
-    },
-  },
-  plus: {
-    theme: "dark",
-    spotlightColor: "#A4C85B",
-    intensity: 0.22,
-    spotlightSize: 300,
-    softness: 0.72,
-    borderGlow: 0.55,
-    proximity: 70,
-    ambient: true,
-    style: {
-      "--spotlight-card-surface": "#0B3D2A",
-      "--spotlight-card-border": "rgba(164, 200, 91, 0.32)",
-      "--spotlight-card-shadow":
-        "0 24px 48px -26px rgba(8, 25, 16, 0.6), 0 0 0 1px rgba(164, 200, 91, 0.2)",
-    },
-  },
-  cultivo: {
-    theme: "light",
-    spotlightColor: "#0B3D2A",
-    intensity: 0.14,
-    spotlightSize: 240,
-    softness: 0.78,
-    borderGlow: 0.4,
-    proximity: 55,
-    ambient: false,
-    style: {
-      "--spotlight-card-surface": "#A4C85B",
-      "--spotlight-card-border": "rgba(11, 61, 42, 0.14)",
-      "--spotlight-card-shadow": "0 16px 32px -28px rgba(11, 61, 42, 0.22)",
-    },
-  },
-};
 
 function PrecioFlip({ usd, ars, mostrarArs, reducido }) {
   const cara = useRef(null);
@@ -68,6 +18,8 @@ function PrecioFlip({ usd, ars, mostrarArs, reducido }) {
   const [texto, setTexto] = useState(usd);
   const objetivo = mostrarArs ? ars : usd;
   const etiqueta = reducido ? objetivo : texto;
+  const enPesos = etiqueta === ars;
+  const monto = enPesos ? etiqueta.replace(/[^\d.,]/g, "") : etiqueta;
 
   useEffect(() => {
     pedido.current = objetivo;
@@ -115,8 +67,9 @@ function PrecioFlip({ usd, ars, mostrarArs, reducido }) {
 
   return (
     <span className="precios__precio-flip">
-      <strong ref={cara} className="precios__precio-cara">
-        {etiqueta}
+      <strong ref={cara} className={`precios__precio-cara${enPesos ? " precios__precio-cara--ars" : ""}`}>
+        {enPesos ? <DollarSign className="precios__precio-icono" strokeWidth={2.2} aria-hidden="true" /> : null}
+        {monto}
       </strong>
     </span>
   );
@@ -146,7 +99,7 @@ function AccionesPlan({ plan, hrefRegistro, onAbrirEquivalencia, onPrelanzamient
       >
         {plan.cta}
       </Link>
-      {plan.ctaSecundario ? (
+      {plan.mostrarCtaSecundario && plan.ctaSecundario ? (
         <button type="button" className="precios__link" onClick={onAbrirEquivalencia}>
           {plan.ctaSecundario}
         </button>
@@ -160,16 +113,10 @@ function ListaBeneficios({ items }) {
     <ul className="precios__lista">
       {items.map((item) => {
         const texto = textoBeneficioPlan(item);
-        const etiqueta = etiquetaEstadoBeneficioPlan(item);
         return (
           <li key={texto}>
             <Check size={16} strokeWidth={2.5} aria-hidden="true" />
-            <span>
-              {texto}
-              {etiqueta ? (
-                <span className="precios__beneficio-estado"> ({etiqueta})</span>
-              ) : null}
-            </span>
+            <span>{texto}</span>
           </li>
         );
       })}
@@ -188,8 +135,6 @@ function DetallesPlan({ plan, beneficios }) {
 
 export function TarjetaPlan({ plan, cotizacion, hrefRegistro, onAbrirEquivalencia, onPrelanzamiento }) {
   const reducido = useReducedMotion();
-  const panelId = useId();
-  const [abierto, setAbierto] = useState(false);
   const [hoverFino, setHoverFino] = useState(false);
   const [sobreTarjeta, setSobreTarjeta] = useState(false);
   const [enPesos, setEnPesos] = useState(false);
@@ -207,101 +152,87 @@ export function TarjetaPlan({ plan, cotizacion, hrefRegistro, onAbrirEquivalenci
     consulta.addEventListener("change", sincronizar);
     return () => consulta.removeEventListener("change", sincronizar);
   }, []);
-  const destacados = plan.beneficios.slice(0, 3);
-  const resto = plan.beneficios.slice(3);
-  const spotlight = SPOTLIGHT[plan.variante] ?? SPOTLIGHT.gratis;
+
   const clase = [
     "precios__card",
     `precios__card--${plan.variante}`,
     plan.destacado ? "precios__card--destacada" : "",
-    abierto ? "precios__card--abierta" : "",
   ]
     .filter(Boolean)
     .join(" ");
 
   return (
     <article className={clase}>
-      <SpotlightCard
+      <div
         className="precios__shell"
-        theme={spotlight.theme}
-        spotlightColor={spotlight.spotlightColor}
-        intensity={spotlight.intensity}
-        spotlightSize={spotlight.spotlightSize}
-        softness={spotlight.softness}
-        borderGlow={spotlight.borderGlow}
-        proximity={spotlight.proximity}
-        smoothing={0.35}
-        ambient={spotlight.ambient}
-        flare={false}
-        grain={0}
-        style={spotlight.style}
+        onMouseEnter={puedeFlip ? () => setSobreTarjeta(true) : undefined}
+        onMouseLeave={
+          puedeFlip
+            ? (evento) => {
+                const nodo = evento.currentTarget;
+                const destino = evento.relatedTarget;
+                if (destino instanceof Node && nodo.contains(destino)) return;
+                requestAnimationFrame(() => {
+                  if (nodo.isConnected && nodo.matches(":hover")) return;
+                  setSobreTarjeta(false);
+                });
+              }
+            : undefined
+        }
       >
-        <div
-          className="precios__card-cuerpo"
-          onMouseEnter={puedeFlip ? () => setSobreTarjeta(true) : undefined}
-          onMouseLeave={
-            puedeFlip
-              ? (evento) => {
-                  const nodo = evento.currentTarget;
-                  const destino = evento.relatedTarget;
-                  if (destino instanceof Node && nodo.contains(destino)) return;
-                  requestAnimationFrame(() => {
-                    if (nodo.isConnected && nodo.matches(":hover")) return;
-                    setSobreTarjeta(false);
-                  });
-                }
-              : undefined
-          }
-        >
+        <header className={`precios__card-cabecera${conBotonFlip ? " precios__card-cabecera--con-flip" : ""}`}>
+          <h3>{plan.titulo}</h3>
           {plan.badge ? <span className="precios__badge">{plan.badge}</span> : null}
+          {conBotonFlip ? (
+            <button
+              type="button"
+              className={`precios__flip-boton${enPesos ? " precios__flip-boton--girado" : ""}`}
+              aria-label={enPesos ? "Ver precio en dólares" : "Ver precio en pesos"}
+              aria-pressed={enPesos}
+              onClick={() => setEnPesos((valor) => !valor)}
+            >
+              <RefreshCw size={18} strokeWidth={2.4} aria-hidden="true" />
+            </button>
+          ) : null}
+        </header>
 
-          <header className={`precios__card-tope${conBotonFlip ? " precios__card-tope--con-flip" : ""}`}>
-            <h3>{plan.titulo}</h3>
-            {conBotonFlip ? (
-              <button
-                type="button"
-                className={`precios__flip-boton${enPesos ? " precios__flip-boton--girado" : ""}`}
-                aria-label={enPesos ? "Ver precio en dólares" : "Ver precio en pesos"}
-                aria-pressed={enPesos}
-                onClick={() => setEnPesos((valor) => !valor)}
-              >
-                <RefreshCw size={18} strokeWidth={2.4} aria-hidden="true" />
-              </button>
+        <div className="precios__card-cuerpo">
+          <div className="precios__precio">
+            {conPesos ? (
+              <PrecioFlip
+                usd={plan.precioEtiqueta}
+                ars={arsTexto}
+                mostrarArs={mostrarArs}
+                reducido={reducido}
+              />
+            ) : (
+              <strong>{plan.precioEtiqueta}</strong>
+            )}
+            {mostrarArs ? (
+              <span className="precios__periodo">
+                EN PESOS
+                {plan.periodicidad ? ` · ${plan.periodicidad}` : ""}
+              </span>
+            ) : plan.periodicidad ? (
+              <span className="precios__periodo">{plan.periodicidad}</span>
             ) : null}
-            <div className="precios__precio">
-              {conPesos ? (
-                <PrecioFlip
-                  usd={plan.precioEtiqueta}
-                  ars={arsTexto}
-                  mostrarArs={mostrarArs}
-                  reducido={reducido}
-                />
-              ) : (
-                <strong>{plan.precioEtiqueta}</strong>
-              )}
-              {plan.periodicidad ? (
-                <span className="precios__periodo">{plan.periodicidad}</span>
-              ) : null}
-            </div>
-            {plan.modalidad ? <p className="precios__modalidad">{plan.modalidad}</p> : null}
-            {plan.modalidadExtra ? (
-              <p className="precios__modalidad precios__modalidad--extra">{plan.modalidadExtra}</p>
-            ) : null}
-            {arsTexto ? (
-              <p className={`precios__ars${mostrarArs ? " precios__ars--reserva" : ""}`} aria-hidden={mostrarArs || undefined}>
-                ≈ {arsTexto}
-              </p>
-            ) : null}
-          </header>
-
-          <hr className="precios__divisor" />
+          </div>
+          {plan.modalidad ? <p className="precios__modalidad">{plan.modalidad}</p> : null}
+          {plan.modalidadExtra ? (
+            <p className="precios__modalidad precios__modalidad--extra">{plan.modalidadExtra}</p>
+          ) : null}
+          {arsTexto ? (
+            <p className={`precios__ars${mostrarArs ? " precios__ars--reserva" : ""}`} aria-hidden={mostrarArs || undefined}>
+              ≈ {arsTexto}
+            </p>
+          ) : null}
 
           <p className="precios__frase">{plan.frase}</p>
           {plan.notaComercial ? (
             <p className="precios__aclaracion precios__aclaracion--nota">{plan.notaComercial}</p>
           ) : null}
 
-          <div className="precios__detalles precios__detalles--desktop">
+          <div className="precios__detalles">
             <DetallesPlan plan={plan} beneficios={plan.beneficios} />
             <AccionesPlan
               plan={plan}
@@ -310,67 +241,8 @@ export function TarjetaPlan({ plan, cotizacion, hrefRegistro, onAbrirEquivalenci
               onPrelanzamiento={onPrelanzamiento}
             />
           </div>
-
-          <div className="precios__mobile">
-            <ListaBeneficios items={destacados} />
-
-            <div className="precios__acordeon">
-              <motion.div
-                id={panelId}
-                className="precios__detalles precios__detalles--mobile"
-                initial={false}
-                animate={
-                  abierto
-                    ? { height: "auto", opacity: 1 }
-                    : { height: 0, opacity: 0 }
-                }
-                transition={
-                  reducido
-                    ? { duration: 0.01 }
-                    : {
-                        height: { duration: 0.36, ease: [0.22, 1, 0.36, 1] },
-                        opacity: {
-                          duration: abierto ? 0.28 : 0.2,
-                          ease: "easeOut",
-                          delay: abierto ? 0.06 : 0,
-                        },
-                      }
-                }
-              >
-                <div className="precios__detalles-inner">
-                  {resto.length > 0 ? <ListaBeneficios items={resto} /> : null}
-                  {plan.aclaracion ? (
-                    <p className="precios__aclaracion">{plan.aclaracion}</p>
-                  ) : null}
-                </div>
-              </motion.div>
-
-              <button
-                type="button"
-                className="precios__detalles-toggle"
-                aria-expanded={abierto}
-                aria-controls={panelId}
-                onClick={() => setAbierto((valor) => !valor)}
-              >
-                <span>{abierto ? "Ver menos" : "Ver todos los beneficios"}</span>
-                <ChevronDown
-                  className="precios__detalles-chevron"
-                  size={18}
-                  strokeWidth={2.4}
-                  aria-hidden="true"
-                />
-              </button>
-            </div>
-
-            <AccionesPlan
-              plan={plan}
-              hrefRegistro={hrefRegistro}
-              onAbrirEquivalencia={onAbrirEquivalencia}
-              onPrelanzamiento={onPrelanzamiento}
-            />
-          </div>
         </div>
-      </SpotlightCard>
+      </div>
     </article>
   );
 }

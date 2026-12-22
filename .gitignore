@@ -48,3 +48,14 @@ next-env.d.ts
 /CLAUDE.md
 .superpowers/
 private/
+
+# residuos de mediciones, dumps de agentes y logs temporales de auditoría
+/mediciones/worktrees/
+/agent-tools-refs.txt
+/agent-tools-refs2.txt
+/eslint-auditoria.json
+/build-auditoria.txt
+/mediciones/lcp-fase*.json
+/mediciones/ab-fase*-runs/
+/mediciones/lh-fase*/
+/mediciones/lh-mobile-*/

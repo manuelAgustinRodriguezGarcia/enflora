@@ -1,12 +1,15 @@
 "use client";
 
-import { useActionState, useEffect, useRef } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { guardarGestionFeedback } from "@/app/admin/feedback/acciones";
+import { Selector } from "@/componentes/selector";
 import { aceptarEnvio, ESTADOS_FEEDBACK, LIMITE_NOTA_FEEDBACK, PRIORIDADES_FEEDBACK } from "@/lib/feedback/reglas";
 
 export function GestionFeedback({ feedback }) {
   const envio = useRef(false);
   const [estado, accion, pendiente] = useActionState(guardarGestionFeedback, null);
+  const [estadoActual, setEstadoActual] = useState(feedback.estado);
+  const [prioridadActual, setPrioridadActual] = useState(feedback.prioridad);
 
   useEffect(() => {
     envio.current = false;
@@ -37,26 +40,22 @@ export function GestionFeedback({ feedback }) {
         <p role="status">{estado.cambio ? "Cambios guardados." : "No había cambios nuevos."}</p>
       ) : null}
       <input type="hidden" name="id" value={feedback.id} />
-      <label className="admin-planes__campo">
-        <span>Estado</span>
-        <select name="estado" defaultValue={feedback.estado}>
-          {ESTADOS_FEEDBACK.map((item) => (
-            <option key={item.id} value={item.id}>
-              {item.etiqueta}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="admin-planes__campo">
-        <span>Prioridad</span>
-        <select name="prioridad" defaultValue={feedback.prioridad}>
-          {PRIORIDADES_FEEDBACK.map((item) => (
-            <option key={item.id} value={item.id}>
-              {item.etiqueta}
-            </option>
-          ))}
-        </select>
-      </label>
+      <Selector
+        id="feedback-gestion-estado"
+        nombre="estado"
+        etiqueta="Estado"
+        valor={estadoActual}
+        onChange={(siguiente) => setEstadoActual(siguiente || feedback.estado)}
+        opciones={ESTADOS_FEEDBACK.map((item) => ({ valor: item.id, etiqueta: item.etiqueta }))}
+      />
+      <Selector
+        id="feedback-gestion-prioridad"
+        nombre="prioridad"
+        etiqueta="Prioridad"
+        valor={prioridadActual}
+        onChange={(siguiente) => setPrioridadActual(siguiente || feedback.prioridad)}
+        opciones={PRIORIDADES_FEEDBACK.map((item) => ({ valor: item.id, etiqueta: item.etiqueta }))}
+      />
       <label className="admin-planes__campo" htmlFor="feedback-nota-admin">
         <span>Nota interna</span>
         <textarea

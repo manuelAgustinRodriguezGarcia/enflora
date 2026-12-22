@@ -109,7 +109,7 @@ export default async function PaginaResultado({ params }) {
         </div>
         <div>
           <dt>Precio</dt>
-          <dd>USD {Number(actual.precio_usd) || 30}</dd>
+          <dd>USD {Number(actual.precio_usd) || 20}</dd>
         </div>
         <div>
           <dt>Dólar billete vendedor</dt>

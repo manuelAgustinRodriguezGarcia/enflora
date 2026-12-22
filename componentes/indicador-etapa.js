@@ -18,8 +18,8 @@ function etiquetaConConteo(etiqueta, conteo, dias) {
     partes.push(conteo === 1 ? "1 planta" : `${conteo} plantas`);
   }
   const lista = diasVisibles(dias);
-  if (lista.length === 1) partes.push(`día ${lista[0]}`);
-  else if (lista.length > 1) partes.push(lista.map((dia) => `día ${dia}`).join(", "));
+  if (lista.length === 1) partes.push(`día ${Math.max(0, lista[0])}`);
+  else if (lista.length > 1) partes.push(lista.map((dia) => `día ${Math.max(0, dia)}`).join(", "));
   return partes.join(", ");
 }
 
@@ -30,6 +30,7 @@ export function IndicadorEtapa({
   soloIcono = false,
   conteo = null,
   dias = null,
+  iconoConteo = true,
 }) {
   const conocida = esEtapa(etapa);
   const clase = [
@@ -45,14 +46,16 @@ export function IndicadorEtapa({
       {conocida ? <IconoEtapa etapa={etapa} /> : null}
       {soloIcono ? null : (
         <span>
-          <TextoConMarca texto={etiqueta} />
+          <span className="indicador-etapa__nombre">
+            <TextoConMarca texto={etiqueta} />
+          </span>
           {cantidad != null ? (
             <span className="indicador-etapa__grupo">
               <span className="indicador-etapa__sep" aria-hidden="true">
                 |
               </span>
               <span className="indicador-etapa__conteo">
-                <IconoPlanta className="indicador-etapa__conteo-icono" />
+                {iconoConteo ? <IconoPlanta className="indicador-etapa__conteo-icono" /> : null}
                 <span>{`x${cantidad}`}</span>
               </span>
             </span>
@@ -62,7 +65,7 @@ export function IndicadorEtapa({
               <span className="indicador-etapa__sep" aria-hidden="true">
                 |
               </span>
-              <span className="indicador-etapa__dato">{`Día ${dia}`}</span>
+              <span className="indicador-etapa__dato">{`Día ${Math.max(0, dia)}`}</span>
             </span>
           ))}
         </span>

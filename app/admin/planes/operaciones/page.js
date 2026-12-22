@@ -27,7 +27,6 @@ export default async function PaginaOperaciones({ searchParams }) {
     <MarcoPlanes
       titulo="Operaciones"
       intro="Historial de cobros de Plus y de pago único. Solo lectura."
-      actual="operaciones"
       enlaces={enlacesPlanes(consulta)}
       formulario={<FormularioPlanes destino="/admin/planes/operaciones" consulta={consulta} variante="operaciones" />}
       aviso={AvisoEstado(listado)}
